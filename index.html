@@ -58,6 +58,19 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.pasado:not(.hecho){opacity:.7}
 .block.ventana{border-left-style:dashed}
 .bandera{height:1em;width:1.5em;vertical-align:-.12em;margin-right:.25em;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.rej-nav{display:flex;gap:6px;margin-bottom:8px}.rej-nav .btn{flex:1;padding:8px 6px}
+.rej-cab,.rej-cols{display:grid;grid-template-columns:32px repeat(7,minmax(0,1fr));gap:2px}
+.rej-cab button{border:0;background:none;padding:4px 0;font:inherit;font-size:.6875rem;color:var(--mute);line-height:1.2}
+.rej-cab button b{display:block;color:var(--ink);font-size:.8125rem}
+.rej-cab button.hoy b{color:var(--acc)}
+.rej-horas{position:relative}.rej-horas span{position:absolute;right:4px;font-size:.625rem;color:var(--mute);transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.rej-dia{position:relative;background-image:linear-gradient(var(--line) 1px,transparent 1px);border-radius:6px;overflow:hidden;background-color:var(--card)}
+.rej-dia.hoy{outline:2px solid var(--acc);outline-offset:-1px}
+.rej-b{position:absolute;left:1px;right:1px;border:0;border-left:3px solid var(--c);background:var(--cbg);border-radius:5px;padding:1px 2px;font:inherit;font-size:.625rem;line-height:1.15;text-align:left;overflow:hidden;color:var(--ink);white-space:nowrap;text-overflow:ellipsis}
+.rej-b.cancelada,.rej-b.trasladada{opacity:.6;text-decoration:line-through}
+.rej-libre{position:absolute;left:1px;right:1px;border:1px dashed var(--vida);background:var(--vida-bg);opacity:.75;border-radius:5px;font-size:.625rem;color:var(--vida);display:grid;place-items:center;pointer-events:none}
+.rej-libre.vent{opacity:1;border-style:solid;border-width:2px}
+.rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 .block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
 .block.cancelada,.block.trasladada{opacity:.7}
 .block.cancelada .n,.block.trasladada .n{text-decoration:line-through}
@@ -101,6 +114,7 @@ input,select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10
   <button role="tab" data-v="hoy" aria-selected="true">Hoy</button>
   <button role="tab" data-v="manana" aria-selected="false">Mañana</button>
   <button role="tab" data-v="semana" aria-selected="false">Semana</button>
+  <button role="tab" data-v="rejilla" aria-selected="false">Rejilla</button>
 </nav>
 
 <main id="main"></main>
@@ -372,7 +386,8 @@ function render(){
       el('button',{class:'btn main',onclick:abrirAjustes},'Abrir ajustes')));
     $('#titulo').textContent='Mi agenda';return;
   }
-  if(vista==='semana'){
+  if(vista==='rejilla'){dibujarRejilla(main)}
+  else if(vista==='semana'){
     $('#titulo').textContent='Semana';
     const lun=lunesDe(ahora);
     $('#subtitulo').textContent=`${lun.getDate()} ${MESES[lun.getMonth()]} – ${addDias(lun,6).getDate()} ${MESES[addDias(lun,6).getMonth()]}`;
@@ -415,6 +430,51 @@ function pendientesRespaldo(){
     for(const id of Object.keys(c.trasladar||{}))if(!ex.trasladar?.[id])n++;
   }
   return n;
+}
+
+// Rejilla: toda la semana de un vistazo para buscar huecos (zonas verdes).
+let semOff=0;
+const ESC=0.8; // píxeles por minuto
+function libresDelDia(fecha){
+  const oc=bloquesDe(fecha).filter(x=>x.tipo!=='ventana'&&!x.cancelado&&!x.trasladado).map(x=>[aMin(x.inicio),aMin(x.fin)]).sort((p,q)=>p[0]-q[0]);
+  const res=[];let cur=480;
+  for(const[a,z]of oc){if(a-cur>=30&&cur<1380)res.push([cur,Math.min(a,1380)]);cur=Math.max(cur,z)}
+  if(1380-cur>=30)res.push([cur,1380]);
+  return res;
+}
+function dibujarRejilla(main){
+  const ahora=new Date(),lun=addDias(lunesDe(ahora),semOff*7),hoyI=iso(ahora),ahoraMin=ahora.getHours()*60+ahora.getMinutes();
+  $('#titulo').textContent=semOff===0?'Rejilla':semOff>0?'Rejilla · próxima':'Rejilla · anterior';
+  $('#subtitulo').textContent=`${lun.getDate()} ${MESES[lun.getMonth()]} – ${addDias(lun,6).getDate()} ${MESES[addDias(lun,6).getMonth()]}`;
+  const H=900*ESC;
+  main.append(el('div',{class:'rej-nav'},
+    el('button',{class:'btn',onclick:()=>{semOff--;render()}},'‹ Anterior'),
+    el('button',{class:'btn',onclick:()=>{semOff=0;render()}},'Esta semana'),
+    el('button',{class:'btn',onclick:()=>{semOff++;render()}},'Siguiente ›')));
+  const cab=el('div',{class:'rej-cab'},el('span'));
+  const cols=el('div',{class:'rej-cols'});
+  const horas=el('div',{class:'rej-horas',style:`height:${H}px`});
+  for(let h=8;h<=23;h++)horas.append(el('span',{style:`top:${(h*60-480)*ESC}px`},String(h)));
+  cols.append(horas);
+  for(let k=0;k<7;k++){
+    const f=addDias(lun,k),fi=iso(f),esHoy=fi===hoyI;
+    cab.append(el('button',{class:esHoy?'hoy':'','aria-label':`Abrir ${DIAS_N[f.getDay()]} ${f.getDate()}`,onclick:()=>{vista=esHoy?'hoy':'dia:'+fi;render()}},
+      DIAS_N[f.getDay()].slice(0,3),el('b',{},String(f.getDate()))));
+    const col=el('div',{class:'rej-dia'+(esHoy?' hoy':''),style:`height:${H}px;background-size:100% ${60*ESC}px`});
+    const pos=(a,z)=>`top:${(a-480)*ESC}px;height:${Math.max((z-a)*ESC-1,6)}px`;
+    for(const[a,z]of libresDelDia(f))col.append(el('div',{class:'rej-libre',style:pos(a,z),'aria-label':`Libre ${hm(a)} a ${hm(z)}`},z-a>=45?durTxt(z-a):''));
+    const lista=bloquesDe(f);
+    for(const b of lista){
+      const a=Math.max(aMin(b.inicio),480),z=Math.min(aMin(b.fin),1380);if(z<=a)continue;
+      if(b.tipo==='ventana'){col.append(el('div',{class:'rej-libre vent',style:pos(a,z),'aria-label':`Hueco para mover clases ${b.inicio} a ${b.fin}`},z-a>=45?durTxt(z-a):''));continue}
+      const ic=b.cancelado?'❌ ':b.trasladado?'↪️ ':b.movidoDe?'↪️ ':'';
+      col.append(el('button',{class:`rej-b t-${b.tipo}${b.cancelado?' cancelada':b.trasladado?' trasladada':''}`,style:pos(a,z),
+        'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},ic+b.titulo));
+    }
+    if(esHoy&&ahoraMin>=480&&ahoraMin<1380)col.append(el('div',{class:'rej-ahora',style:`top:${(ahoraMin-480)*ESC}px`}));
+    cols.append(col);
+  }
+  main.append(cab,cols,el('div',{class:'small',style:'margin-top:8px'},'Zonas verdes: tiempo libre de 30 min o más. Borde grueso: hueco para mover clases. Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
 }
 
 function fechaDeVista(){const a=new Date();return vista==='manana'?addDias(a,1):vista.startsWith('dia:')?fromIso(vista.slice(4)):a}
