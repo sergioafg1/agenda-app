@@ -282,7 +282,7 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const h=esHecho(i,b.id);
   if(b.tipo==='ventana')return el('button',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,
     'aria-label':`Hueco, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,i)},
-    el('span',{'aria-hidden':'true'},'🕳️'),` ${b.inicio}–${b.fin}`,enCurso?el('span',{class:'tag'},'Ahora'):null);
+    el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${b.inicio}–${b.fin}`,enCurso?el('span',{class:'tag'},'Ahora'):null);
   return el('button',{class:`block t-${b.tipo}${h?' hecho':''}${enCurso?' ahora':''}${pasado?' pasado':''}${b.tipo==='ventana'?' ventana':''}`,
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},b.inicio),b.fin),
