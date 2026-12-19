@@ -57,6 +57,8 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.ahora{outline:3px solid var(--acc);outline-offset:1px}
 .block.pasado:not(.hecho){opacity:.7}
 .block.ventana{border-left-style:dashed}
+.hueco{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px dashed var(--ventana);margin:6px 0;padding:2px 12px;color:var(--mute);font:inherit;font-size:.8125rem;font-variant-numeric:tabular-nums}
+.hueco.pasado{opacity:.6} .hueco.ahora{outline:2px solid var(--acc);border-radius:6px}
 .tag{display:inline-block;font-size:.6875rem;font-weight:700;background:var(--acc);color:var(--acc-ink);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
 .t-clase{--c:var(--clase);--cbg:var(--clase-bg)} .t-filo{--c:var(--filo);--cbg:var(--filo-bg)}
 .t-prep{--c:var(--prep);--cbg:var(--prep-bg)} .t-gym{--c:var(--gym);--cbg:var(--gym-bg)}
@@ -278,6 +280,9 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const enCurso=esHoy&&ahoraMin>=ini&&ahoraMin<fin;
   const pasado=esHoy&&ahoraMin>=fin;
   const h=esHecho(i,b.id);
+  if(b.tipo==='ventana')return el('button',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,
+    'aria-label':`Hueco, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,i)},
+    el('span',{'aria-hidden':'true'},'🕳️'),` ${b.inicio}–${b.fin}`,enCurso?el('span',{class:'tag'},'Ahora'):null);
   return el('button',{class:`block t-${b.tipo}${h?' hecho':''}${enCurso?' ahora':''}${pasado?' pasado':''}${b.tipo==='ventana'?' ventana':''}`,
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},b.inicio),b.fin),
