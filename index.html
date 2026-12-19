@@ -58,6 +58,16 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.pasado:not(.hecho){opacity:.7}
 .block.ventana{border-left-style:dashed}
 .bandera{height:1em;width:1.5em;vertical-align:-.12em;margin-right:.25em;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.btn.grande{width:100%;padding:14px;font-size:1rem;border-radius:14px}
+.btn:disabled{opacity:.5}
+.opc{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+.opc h3{margin:0 0 4px;font-size:1.05rem}.opc p{margin:0 0 10px}.opc .chips{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:6px}
+.caja{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:10px;box-sizing:border-box}
+.burbuja{max-width:85%;padding:9px 12px;border-radius:14px;margin:6px 0 2px;font-size:.9375rem}
+.burbuja.yo{margin-left:auto;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:4px}
+.burbuja.ellos{background:var(--vida-bg);border-bottom-left-radius:4px}
+.burbuja.espera{background:var(--ventana-bg);color:var(--mute);border-bottom-left-radius:4px}
+.cuando{text-align:center;margin-bottom:8px}
 .rej-nav{display:flex;gap:6px;margin-bottom:8px}.rej-nav .btn{flex:1;padding:8px 6px}
 .rej-wrap{overflow-x:auto;overflow-y:hidden;padding-bottom:6px}.rej-in{min-width:560px}
 .rej-cab,.rej-cols{display:grid;grid-template-columns:30px repeat(7,minmax(0,1fr));gap:3px}
@@ -110,7 +120,7 @@ input,select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10
     <div class="sync" id="sync"></div>
   </div>
   <div style="display:flex;gap:8px">
-    <button class="icon-btn" id="btnDuet" aria-label="Hablar con Duet">💬</button>
+    <button class="icon-btn" id="btnDuet" aria-label="Hablar con Duet o dejar un encargo" style="padding:0 12px;font-weight:600">💬 Duet</button>
     <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙</button>
   </div>
 </header>
@@ -627,29 +637,37 @@ async function hablarConDuet(conCambios){
 // Chat con Duet (en vivo) y bandeja de encargos (se atienden al abrir una sesión).
 function abrirChat(){
   const dlg=$('#dlgBloque'),box=$('#bloqueForm');box.replaceChildren();
-  const txt=el('textarea',{rows:3,placeholder:'Ej.: Dasha pasa a las 12:00 el jueves 24',style:'width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)'});
+  const txt=el('textarea',{rows:3,'aria-label':'Tu encargo',placeholder:'Escribe aquí lo que necesitas…',class:'caja'});
   const lista=el('div');
   const pintar=()=>{
     lista.replaceChildren();
-    const ms=[...mensajes].sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).slice(0,8);
-    if(!ms.length)lista.append(el('div',{class:'small'},'Aún no hay encargos.'));
+    const ms=[...mensajes].sort((x,y)=>(y.ts||'').localeCompare(x.ts||'')).slice(0,6);
+    if(!ms.length){lista.append(el('div',{class:'small'},'Todavía no has dejado ningún encargo.'));return}
     for(const m of ms){
-      lista.append(el('div',{class:'mover-sug'},
-        el('div',{class:'small'},(m.respuesta?'✅ Respondido':'⏳ Pendiente')+' · '+new Date(m.ts).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),
-        el('div',{},'Tú: '+m.texto),
-        m.respuesta?el('div',{},'Claude: '+m.respuesta):null));
+      const cuando=new Date(m.ts).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+      lista.append(el('div',{class:'burbuja yo'},m.texto),
+        el('div',{class:m.respuesta?'burbuja ellos':'burbuja espera'},m.respuesta?m.respuesta:'⏳ Esperando a que abras una sesión con Claude o Duet'),
+        el('div',{class:'small cuando'},cuando));
     }
   };
-  box.append(el('h2',{},'💬 Duet y Claude'),
-    el('button',{class:'btn main',style:'width:100%',onclick:()=>{dlg.close();hablarConDuet(true)}},'Chatear ahora con Duet'),
-    el('div',{class:'small'},'Abre la sesión de Duet en la app de Claude. Necesita el PC encendido.'),
-    el('label',{},'Dejar un encargo'),txt,
-    el('div',{class:'small'},conEstado()?'Se guarda y se atiende la próxima vez que abras una sesión con Claude o Duet. Sirve con el PC apagado.':'Para dejar encargos hace falta la clave de estado (Ajustes).'),
-    el('div',{class:'actions'},
-      el('button',{class:'btn main',onclick:()=>{const t=txt.value.trim();if(!t||!conEstado())return;
-        registrar({t:'mensaje',id:`msg-${Date.now()}`,ts:new Date().toISOString(),texto:t});txt.value='';pintar()}},'Enviar encargo'),
-      el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')),
-    el('label',{},'Encargos recientes'),lista);
+  const ejemplo=t=>el('button',{class:'chip',onclick:()=>{txt.value=t;txt.focus()}},t);
+  const enviar=el('button',{class:'btn main grande',onclick:()=>{const t=txt.value.trim();if(!t){txt.focus();return}
+    registrar({t:'mensaje',id:`msg-${Date.now()}`,ts:new Date().toISOString(),texto:t});txt.value='';pintar()}},'📨 Dejar el encargo');
+  if(!conEstado()){enviar.disabled=true;enviar.title='Falta la clave de estado en Ajustes'}
+  box.append(el('h2',{},'💬 ¿Qué necesitas?'),
+    el('section',{class:'opc'},
+      el('h3',{},'🗣️ Hablar ahora con Duet'),
+      el('p',{class:'small'},'Chatea en directo en la app de Claude. Funciona con el PC encendido.'),
+      el('button',{class:'btn main grande',onclick:()=>{dlg.close();hablarConDuet(true)}},'Abrir el chat de Duet')),
+    el('section',{class:'opc'},
+      el('h3',{},'📝 Dejar un encargo'),
+      el('p',{class:'small'},'Escríbelo y se atiende cuando abras una sesión. Sirve con el PC apagado.'),
+      el('div',{class:'chips'},ejemplo('Cancela la clase de '),ejemplo('Mueve la clase de '),ejemplo('Añade una actividad: ')),
+      txt,
+      conEstado()?null:el('div',{class:'small'},'Para dejar encargos falta la clave de estado en Ajustes.'),
+      enviar),
+    el('section',{class:'opc'},el('h3',{},'📬 Tus encargos'),lista),
+    el('div',{class:'actions'},el('button',{class:'btn grande',onclick:()=>dlg.close()},'Cerrar')));
   pintar();dlg.showModal();
 }
 $('#btnDuet').addEventListener('click',abrirChat);
