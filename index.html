@@ -57,6 +57,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.ahora{outline:3px solid var(--acc);outline-offset:1px}
 .block.pasado:not(.hecho){opacity:.7}
 .block.ventana{border-left-style:dashed}
+.bandera{height:1em;width:1.5em;vertical-align:-.12em;margin-right:.25em;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
 .hueco{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px dashed var(--ventana);margin:6px 0;padding:2px 12px;color:var(--mute);font:inherit;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .hueco.pasado{opacity:.6} .hueco.ahora{outline:2px solid var(--acc);border-radius:6px}
 .tag{display:inline-block;font-size:.6875rem;font-weight:700;background:var(--acc);color:var(--acc-ink);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
@@ -127,8 +128,23 @@ function el(tag,attrs={},...kids){
     if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
     else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);
   }
-  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));
+  for(const c of kids.flat())if(c!=null&&c!==false){
+    if(c.nodeType)e.append(c);else e.append(...conBanderas(String(c)));
+  }
   return e;
+}
+// Windows no dibuja las banderas emoji (muestra "ES"): se sustituyen por imágenes propias.
+const BANDERAS={
+  '🇪🇸':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6 4"><rect width="6" height="4" fill="#c60b1e"/><rect y="1" width="6" height="2" fill="#ffc400"/></svg>',
+  '🇬🇧':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="8"/></svg>',
+  '🇺🇸':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 10"><rect width="19" height="10" fill="#fff"/><path d="M0 .5H19M0 2.5H19M0 4.5H19M0 6.5H19M0 8.5H19" stroke="#b22234" stroke-width="1"/><rect width="8" height="5.5" fill="#3c3b6e"/></svg>'
+};
+function conBanderas(t){
+  return t.split(/(🇪🇸|🇬🇧|🇺🇸)/).filter(x=>x!=='').map(p=>{
+    const s=BANDERAS[p];if(!s)return document.createTextNode(p);
+    const im=document.createElement('img');im.src='data:image/svg+xml;utf8,'+encodeURIComponent(s);
+    im.alt='';im.className='bandera';return im;
+  });
 }
 
 let agenda=store.get('agenda.cache',null);
