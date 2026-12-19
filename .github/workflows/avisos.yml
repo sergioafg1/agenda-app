@@ -1,0 +1,41 @@
+name: Avisos de la agenda
+
+on:
+  schedule:
+    # Cada 10 minutos entre las 5:00 y las 20:50 UTC (7:00 a 22:50 en Kaliningrado).
+    - cron: '*/10 5-20 * * *'
+  workflow_dispatch:
+    inputs:
+      simular_hora:
+        description: 'Probar con una hora (AAAA-MM-DDTHH:MM). Vacío = ahora'
+        required: false
+      solo_probar:
+        description: 'Leer la agenda sin enviar nada (1 = sí)'
+        required: false
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: avisos
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enviar avisos
+        env:
+          AGENDA_REPO: ${{ secrets.AGENDA_REPO }}
+          AGENDA_TOKEN: ${{ secrets.AGENDA_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          AGENDA_URL: ${{ vars.AGENDA_URL }}
+          SIMULAR_HORA: ${{ github.event.inputs.simular_hora }}
+          SOLO_PROBAR: ${{ github.event.inputs.solo_probar }}
+        run: node avisos/avisos.mjs

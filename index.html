@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mi agenda</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f6f5f1; --card:#ffffff; --ink:#1d2327; --mute:#68727a; --line:#e4e2db;
+  --acc:#0f766e; --acc-ink:#ffffff; --shadow:0 1px 2px rgba(0,0,0,.06);
+  --clase:#f4c430; --clase-bg:#fff6d6; --filo:#6d4fc2; --filo-bg:#ece6fb;
+  --prep:#2f7fd1; --prep-bg:#e3effb; --gym:#e1693a; --gym-bg:#fde8df;
+  --vida:#3f9b6a; --vida-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#14181b; --card:#1d2327; --ink:#eceff1; --mute:#9aa5ad; --line:#2c353b;
+    --acc:#2dd4bf; --acc-ink:#05211e; --shadow:none;
+    --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#142a41; --gym-bg:#41231a;
+    --vida-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#6aaaf0; --vida:#6fcf9a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:max(16px,env(safe-area-inset-top)) 16px 96px;max-width:680px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font-size:1.5rem;margin:0;line-height:1.2}
+.sub{color:var(--mute);font-size:.875rem;margin-top:2px}
+.icon-btn{border:1px solid var(--line);background:var(--card);border-radius:12px;min-width:44px;height:44px;box-shadow:var(--shadow)}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.tabs button{flex:1;border:0;background:none;padding:10px;border-radius:10px;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--acc-ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.meta-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.meta-top b{font-size:1.05rem}
+.bar{position:relative;height:10px;background:var(--line);border-radius:6px;margin:10px 0 6px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--filo);border-radius:6px}
+.bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.5}
+.small{font-size:.8125rem;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:.875rem}
+.chip.ok{background:var(--vida-bg);border-color:var(--vida)}
+.block{display:grid;grid-template-columns:58px 1fr 28px;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--c);background:var(--cbg);text-align:left;width:100%;border-top:0;border-right:0;border-bottom:0}
+.block .t{font-variant-numeric:tabular-nums;font-size:.875rem;color:var(--mute);line-height:1.25}
+.block .t b{display:block;color:var(--ink);font-size:.95rem}
+.block .n{font-weight:600}
+.block .d{font-size:.8125rem;color:var(--mute)}
+.block .ck{width:26px;height:26px;border-radius:8px;border:2px solid var(--c);display:grid;place-items:center;font-weight:700;color:var(--card);background:transparent}
+.block.hecho .ck{background:var(--c)}
+.block.hecho .n{text-decoration:line-through;opacity:.6}
+.block.ahora{outline:3px solid var(--acc);outline-offset:1px}
+.block.pasado:not(.hecho){opacity:.7}
+.block.ventana{border-left-style:dashed}
+.tag{display:inline-block;font-size:.6875rem;font-weight:700;background:var(--acc);color:var(--acc-ink);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.t-clase{--c:var(--clase);--cbg:var(--clase-bg)} .t-filo{--c:var(--filo);--cbg:var(--filo-bg)}
+.t-prep{--c:var(--prep);--cbg:var(--prep-bg)} .t-gym{--c:var(--gym);--cbg:var(--gym-bg)}
+.t-vida{--c:var(--vida);--cbg:var(--vida-bg)} .t-ventana{--c:var(--ventana);--cbg:var(--ventana-bg)}
+.empty{text-align:center;color:var(--mute);padding:28px 8px}
+.fab{position:fixed;right:max(16px,calc(50% - 324px));bottom:max(16px,env(safe-area-inset-bottom));background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;height:52px;padding:0 20px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.day-h{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 6px}
+.day-h button{border:0;background:none;color:var(--acc);font-weight:600;padding:6px}
+dialog{border:0;border-radius:20px 20px 0 0;padding:18px 16px max(20px,env(safe-area-inset-bottom));width:min(680px,100%);max-width:100%;margin:auto auto 0;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog h2{margin:0 0 4px;font-size:1.15rem}
+label{display:block;font-size:.8125rem;color:var(--mute);margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 14px;font-weight:600}
+.btn.main{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.btn.warn{color:#c2410c}
+.note{background:var(--ventana-bg);border-radius:12px;padding:10px 12px;font-size:.875rem;margin-top:10px}
+.sync{font-size:.75rem;color:var(--mute)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="titulo">Mi agenda</h1>
+    <div class="sub" id="subtitulo"></div>
+    <div class="sync" id="sync"></div>
+  </div>
+  <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙</button>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Vista">
+  <button role="tab" data-v="hoy" aria-selected="true">Hoy</button>
+  <button role="tab" data-v="manana" aria-selected="false">Mañana</button>
+  <button role="tab" data-v="semana" aria-selected="false">Semana</button>
+</nav>
+
+<main id="main"></main>
+<button class="fab" id="btnAnadir">+ Añadir</button>
+
+<dialog id="dlgBloque"><div id="bloqueForm"></div></dialog>
+<dialog id="dlgAnadir"><div id="anadirForm"></div></dialog>
+<dialog id="dlgAjustes"><div id="ajustesForm"></div></dialog>
+
+<script>
+const DIAS_K=['dom','lun','mar','mie','jue','vie','sab'];
+const DIAS_N=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const TIPOS={clase:'Clase',ventana:'Hueco',filo:'Filosofía',prep:'Preparación',gym:'Gimnasio',vida:'Vida'};
+const $=(s,r=document)=>r.querySelector(s);
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const fromIso=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addDias=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const aMin=h=>{const[a,b]=h.split(':').map(Number);return a*60+b};
+const lunesDe=d=>{const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const fmtH=m=>{const h=m/60;return(Math.round(h*100)/100).toString().replace('.',',')};
+function el(tag,attrs={},...kids){
+  const e=document.createElement(tag);
+  for(const[k,v]of Object.entries(attrs)){
+    if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);
+  }
+  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));
+  return e;
+}
+
+let agenda=store.get('agenda.cache',null);
+let vista='hoy';
+let cambios=store.get('agenda.cambios',{});     // {iso:{quitar:[],mover:{},anadir:[]}}
+let hecho=store.get('agenda.hecho',{});         // {iso:[ids]}
+let flex=store.get('agenda.flex',{});           // {lunesISO:{id:n}}
+let cfg=store.get('agenda.cfg',{repo:'sergioafg1/agenda-datos',token:''});
+
+function bloquesDe(fecha){
+  if(!agenda)return[];
+  const key=DIAS_K[fecha.getDay()];
+  let lista=(agenda.plantilla[key]||[]).map(b=>({...b}));
+  const i=iso(fecha);
+  for(const fuente of[agenda.excepciones?.[i],cambios[i]]){
+    if(!fuente)continue;
+    if(fuente.quitar?.length)lista=lista.filter(b=>!fuente.quitar.includes(b.id));
+    if(fuente.mover)lista=lista.map(b=>fuente.mover[b.id]?{...b,...fuente.mover[b.id],movido:true}:b);
+    if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>({...b,nuevo:true})));
+  }
+  return lista.sort((a,b)=>aMin(a.inicio)-aMin(b.inicio));
+}
+const esHecho=(i,id)=>(hecho[i]||[]).includes(id);
+function alternarHecho(i,id){
+  const s=new Set(hecho[i]||[]);s.has(id)?s.delete(id):s.add(id);
+  hecho[i]=[...s];store.set('agenda.hecho',hecho);render();
+}
+
+function resumenSemana(ref){
+  const lun=lunesDe(ref);let plan=0,hechos=0;
+  for(let k=0;k<7;k++){
+    const f=addDias(lun,k),i=iso(f);
+    for(const b of bloquesDe(f)){
+      if(b.tipo!=='filo')continue;
+      const d=aMin(b.fin)-aMin(b.inicio);plan+=d;if(esHecho(i,b.id))hechos+=d;
+    }
+  }
+  return{plan,hechos,lun:iso(lun)};
+}
+
+function tarjetaMeta(ref){
+  const m=agenda.metas.filosofia,r=resumenSemana(ref),meta=m.semana_horas*60,min=m.minimo_semana_horas*60;
+  const pct=x=>Math.min(100,x/meta*100);
+  const nodo=el('section',{class:'card','aria-label':'Filosofía esta semana'},
+    el('div',{class:'meta-top'},el('b',{},'Filosofía esta semana'),el('span',{class:'small'},`${fmtH(r.hechos)} de ${m.semana_horas} h`)),
+    el('div',{class:'bar',role:'progressbar','aria-valuemin':0,'aria-valuemax':m.semana_horas,'aria-valuenow':Math.round(r.hechos/60*10)/10},
+      el('i',{style:`width:${pct(r.hechos)}%`}),el('u',{style:`left:${pct(min)}%`,title:'Mínimo'})),
+    el('div',{class:'small'},`Planificadas ${fmtH(r.plan)} h · mínimo ${m.minimo_semana_horas} h (marca)`+(r.plan<min?' · ¡te faltan horas para el mínimo!':''))
+  );
+  const chips=el('div',{class:'chips'});
+  const sem=flex[r.lun]||{};
+  for(const t of agenda.tareas_flexibles||[]){
+    const n=sem[t.id]||0,ok=n>=t.veces_semana;
+    chips.append(el('button',{class:'chip'+(ok?' ok':''),'aria-label':`${t.titulo}: ${n} de ${t.veces_semana} veces. Pulsa para sumar`,
+      onclick:()=>{flex[r.lun]={...sem,[t.id]:(n>=t.veces_semana?0:n+1)};store.set('agenda.flex',flex);render()}},
+      `${t.titulo} ${n}/${t.veces_semana}`));
+  }
+  nodo.append(chips);return nodo;
+}
+
+function tarjetaBloque(b,i,esHoy,ahoraMin){
+  const ini=aMin(b.inicio),fin=aMin(b.fin);
+  const enCurso=esHoy&&ahoraMin>=ini&&ahoraMin<fin;
+  const pasado=esHoy&&ahoraMin>=fin;
+  const h=esHecho(i,b.id);
+  return el('button',{class:`block t-${b.tipo}${h?' hecho':''}${enCurso?' ahora':''}${pasado?' pasado':''}${b.tipo==='ventana'?' ventana':''}`,
+      'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
+    el('div',{class:'t'},el('b',{},b.inicio),b.fin),
+    el('div',{},
+      el('div',{class:'n'},b.titulo,enCurso?el('span',{class:'tag'},'Ahora'):null,b.movido?el('span',{class:'tag'},'Movido'):null,b.nuevo?el('span',{class:'tag'},'Nuevo'):null),
+      el('div',{class:'d'},TIPOS[b.tipo]||b.tipo,b.nota?` · ${b.nota}`:'')),
+    el('div',{class:'ck','aria-hidden':'true'},h?'✓':''));
+}
+
+function listaDia(fecha,destino){
+  const i=iso(fecha),hoy=iso(new Date())===i,now=new Date(),ahoraMin=now.getHours()*60+now.getMinutes();
+  const bloques=bloquesDe(fecha);
+  if(!bloques.length){destino.append(el('div',{class:'empty'},'Nada planificado este día.'));return}
+  for(const b of bloques)destino.append(tarjetaBloque(b,i,hoy,ahoraMin));
+  const ex=agenda.excepciones?.[i]?.nota;if(ex)destino.append(el('div',{class:'note'},ex));
+}
+
+function render(){
+  const main=$('#main');main.replaceChildren();
+  const ahora=new Date();
+  if(!agenda){
+    main.append(el('div',{class:'card'},el('b',{},'Aún no hay datos'),
+      el('p',{class:'small'},'Abre los ajustes (⚙), escribe el repositorio de datos y tu clave de solo lectura, y pulsa Guardar y sincronizar.'),
+      el('button',{class:'btn main',onclick:abrirAjustes},'Abrir ajustes')));
+    $('#titulo').textContent='Mi agenda';return;
+  }
+  if(vista==='semana'){
+    $('#titulo').textContent='Semana';
+    const lun=lunesDe(ahora);
+    $('#subtitulo').textContent=`${lun.getDate()} ${MESES[lun.getMonth()]} – ${addDias(lun,6).getDate()} ${MESES[addDias(lun,6).getMonth()]}`;
+    main.append(tarjetaMeta(ahora));
+    for(let k=0;k<7;k++){
+      const f=addDias(lun,k);
+      main.append(el('div',{class:'day-h'},el('b',{},`${DIAS_N[f.getDay()][0].toUpperCase()+DIAS_N[f.getDay()].slice(1)} ${f.getDate()}`),
+        el('button',{onclick:()=>{vista=f.toDateString()===ahora.toDateString()?'hoy':'dia:'+iso(f);render()}},'Abrir')));
+      const c=el('div');listaDia(f,c);main.append(c);
+    }
+  }else{
+    const f=vista==='manana'?addDias(ahora,1):vista.startsWith('dia:')?fromIso(vista.slice(4)):ahora;
+    const nombre=DIAS_N[f.getDay()];
+    $('#titulo').textContent=vista==='hoy'?'Hoy':vista==='manana'?'Mañana':nombre[0].toUpperCase()+nombre.slice(1);
+    $('#subtitulo').textContent=`${nombre} ${f.getDate()} de ${MESES[f.getMonth()]}`;
+    main.append(tarjetaMeta(f));
+    const c=el('div');listaDia(f,c);main.append(c);
+    const pend=agenda.pendientes||[];
+    if(vista==='hoy'&&pend.length)main.append(el('section',{class:'card'},el('b',{},'Pendientes'),el('ul',{class:'small'},...pend.map(p=>el('li',{},p)))));
+  }
+  const nCamb=Object.values(cambios).reduce((s,c)=>s+(c.quitar?.length||0)+Object.keys(c.mover||{}).length+(c.anadir?.length||0),0);
+  if(nCamb)main.append(el('div',{class:'note'},`Tienes ${nCamb} cambio(s) hechos en este dispositivo. `,
+    el('button',{class:'btn',onclick:copiarCambios},'Copiar para Code o Duet')));
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===(vista.startsWith('dia:')?'':vista))));
+}
+
+function fechaDeVista(){const a=new Date();return vista==='manana'?addDias(a,1):vista.startsWith('dia:')?fromIso(vista.slice(4)):a}
+
+function abrirBloque(b,i){
+  const dlg=$('#dlgBloque'),box=$('#bloqueForm');box.replaceChildren();
+  const ini=el('input',{type:'time',value:b.inicio}),fin=el('input',{type:'time',value:b.fin});
+  const h=esHecho(i,b.id);
+  box.append(el('h2',{},b.titulo),el('div',{class:'small'},`${TIPOS[b.tipo]||b.tipo} · ${b.inicio}-${b.fin}`+(b.nota?` · ${b.nota}`:'')),
+    el('label',{},'Mover a otra hora (solo este día)'),el('div',{class:'row'},ini,fin),
+    el('div',{class:'actions'},
+      el('button',{class:'btn main',onclick:()=>{alternarHecho(i,b.id);dlg.close()}},h?'Desmarcar':'Marcar hecho'),
+      el('button',{class:'btn',onclick:()=>{if(aMin(fin.value)<=aMin(ini.value)){fin.setCustomValidity('x');fin.reportValidity();return}
+        cambiar(i,c=>{c.mover={...(c.mover||{}),[b.id]:{inicio:ini.value,fin:fin.value}}});dlg.close()}},'Guardar hora'),
+      el('button',{class:'btn warn',onclick:()=>{cambiar(i,c=>{
+        if(b.nuevo){c.anadir=(c.anadir||[]).filter(x=>x.id!==b.id)}else{c.quitar=[...new Set([...(c.quitar||[]),b.id])]}});dlg.close()}},'Quitar hoy'),
+      el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')));
+  dlg.showModal();
+}
+function cambiar(i,fn){const c=cambios[i]||{};fn(c);cambios[i]=c;store.set('agenda.cambios',cambios);render()}
+
+$('#btnAnadir').addEventListener('click',()=>{
+  const dlg=$('#dlgAnadir'),box=$('#anadirForm');box.replaceChildren();
+  const f=fechaDeVista(),i=iso(f);
+  const tit=el('input',{type:'text',placeholder:'Ej.: Reunión urgente'}),tipo=el('select',{},...Object.entries(TIPOS).map(([k,v])=>el('option',{value:k},v)));
+  const ini=el('input',{type:'time',value:'12:00'}),fin=el('input',{type:'time',value:'13:00'});
+  box.append(el('h2',{},'Añadir bloque'),el('div',{class:'small'},`Para ${DIAS_N[f.getDay()]} ${f.getDate()}`),
+    el('label',{},'Título'),tit,el('label',{},'Tipo'),tipo,el('label',{},'Horario'),el('div',{class:'row'},ini,fin),
+    el('div',{class:'actions'},el('button',{class:'btn main',onclick:()=>{
+      if(!tit.value.trim()||aMin(fin.value)<=aMin(ini.value)){tit.reportValidity();return}
+      cambiar(i,c=>{c.anadir=[...(c.anadir||[]),{id:`n-${Date.now()}`,inicio:ini.value,fin:fin.value,tipo:tipo.value,titulo:tit.value.trim()}]});dlg.close()}},'Añadir'),
+      el('button',{class:'btn',onclick:()=>dlg.close()},'Cancelar')));
+  dlg.showModal();
+});
+
+async function copiarCambios(){
+  const texto=JSON.stringify(cambios,null,2);
+  try{await navigator.clipboard.writeText(texto);alert('Copiado. Pégaselo a Code o a Duet para pasarlo a agenda.json.')}
+  catch{prompt('Copia este texto:',texto)}
+}
+
+function abrirAjustes(){
+  const dlg=$('#dlgAjustes'),box=$('#ajustesForm');box.replaceChildren();
+  const repo=el('input',{type:'text',value:cfg.repo,autocapitalize:'off',autocomplete:'off'});
+  const token=el('input',{type:'password',value:cfg.token,autocomplete:'off',placeholder:'github_pat_…'});
+  box.append(el('h2',{},'Ajustes'),
+    el('label',{},'Repositorio de datos (propietario/nombre)'),repo,
+    el('label',{},'Clave de solo lectura (fine-grained token)'),token,
+    el('div',{class:'note'},'La clave se guarda solo en este dispositivo y solo debe poder leer el contenido de ese repositorio. Los avisos llegan por ntfy, que es una app aparte.'),
+    el('div',{class:'actions'},
+      el('button',{class:'btn main',onclick:async()=>{cfg={repo:repo.value.trim(),token:token.value.trim()};store.set('agenda.cfg',cfg);dlg.close();await sincronizar(true)}},'Guardar y sincronizar'),
+      el('button',{class:'btn warn',onclick:()=>{if(confirm('¿Borrar los cambios y marcas de este dispositivo?')){cambios={};hecho={};flex={};['agenda.cambios','agenda.hecho','agenda.flex'].forEach(k=>store.set(k,{}));dlg.close();render()}}},'Borrar cambios locales'),
+      el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')));
+  dlg.showModal();
+}
+$('#btnAjustes').addEventListener('click',abrirAjustes);
+
+async function sincronizar(avisar){
+  const s=$('#sync');
+  const param=new URLSearchParams(location.search).get('data');
+  try{
+    let r;
+    if(param){r=await fetch(param,{cache:'no-store'})}
+    else if(cfg.repo&&cfg.token){
+      r=await fetch(`https://api.github.com/repos/${cfg.repo}/contents/agenda.json`,
+        {headers:{Authorization:`Bearer ${cfg.token}`,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
+    }else{s.textContent=agenda?'Sin conexión con el repositorio: se usa la última copia':'';return}
+    if(!r.ok)throw new Error(r.status);
+    agenda=await r.json();store.set('agenda.cache',agenda);
+    s.textContent=`Sincronizado ${new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}`;
+  }catch(e){
+    s.textContent=agenda?'Sin conexión: mostrando la última copia guardada':'No se pudo cargar la agenda';
+    if(avisar)alert('No se pudo sincronizar. Revisa el repositorio y la clave.');
+  }
+  render();
+}
+
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{vista=b.dataset.v;render()}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar(false)});
+setInterval(()=>{if(!document.hidden)render()},60000);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();sincronizar(false);
+</script>
+</body>
+</html>
