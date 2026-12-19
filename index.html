@@ -426,12 +426,6 @@ function render(){
     const pend=agenda.pendientes||[];
     if(vista==='hoy'&&pend.length)main.append(el('section',{class:'card'},el('b',{},'📌 Para resolver juntos'),el('ul',{class:'pend'},...pend.map(p=>el('li',{},p)))));
   }
-  const nCamb=pendientesRespaldo();
-  if(nCamb)main.append(el('div',{class:'note',role:'status'},
-    el('b',{},`${nCamb} cambio(s) de horario sin pasar al respaldo. `),
-    'Cuando enciendas el PC, escribe a Claude: «revisa los cambios del móvil». ',
-    el('button',{class:'btn main',onclick:()=>hablarConDuet(true)},'💬 Pedírselo a Duet'),' ',
-    el('button',{class:'btn',onclick:copiarCambios},'Copiar los cambios')));
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===(vista.startsWith('dia:')?'':vista))));
 }
 
