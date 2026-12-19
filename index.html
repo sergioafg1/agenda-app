@@ -58,6 +58,10 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.pasado:not(.hecho){opacity:.7}
 .block.ventana{border-left-style:dashed}
 .bandera{height:1em;width:1.5em;vertical-align:-.12em;margin-right:.25em;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
+.block.cancelada,.block.trasladada{opacity:.7}
+.block.cancelada .n,.block.trasladada .n{text-decoration:line-through}
+.mover-sug{background:var(--ventana-bg);border-radius:12px;padding:10px 12px;font-size:.875rem;margin:8px 0}
 .hueco{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px dashed var(--ventana);margin:6px 0;padding:2px 12px;color:var(--mute);font:inherit;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .hueco.pasado{opacity:.6} .hueco.ahora{outline:2px solid var(--acc);border-radius:6px}
 .tag{display:inline-block;font-size:.6875rem;font-weight:700;background:var(--acc);color:var(--acc-ink);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
@@ -169,9 +173,18 @@ function aplicar(e,op){
     case'quitar':{const c=cam();c.quitar=[...new Set([...(c.quitar||[]),op.id])];break}
     case'quitarNuevo':{const c=cam();c.anadir=(c.anadir||[]).filter(x=>x.id!==op.id);break}
     case'anadir':{const c=cam();c.anadir=[...(c.anadir||[]).filter(x=>x.id!==op.b.id),op.b];break}
+    case'cancelar':{const c=cam();c.cancelar=[...new Set([...(c.cancelar||[]),op.id])];break}
+    case'trasladar':{quitarTraslado(e,op.i,op.id);const c=cam();c.trasladar={...(c.trasladar||{}),[op.id]:{a:op.a,inicio:op.inicio,fin:op.fin}};
+      const d=(e.cambios[op.a]=e.cambios[op.a]||{});d.anadir=[...(d.anadir||[]).filter(x=>x.id!==op.b.id),op.b];break}
+    case'restaurar':{quitarTraslado(e,op.i,op.id);const c=cam();c.cancelar=(c.cancelar||[]).filter(x=>x!==op.id);if(c.mover)delete c.mover[op.id];break}
     case'vaciar':e.hecho={};e.flex={};e.cambios={};break;
   }
   return e;
+}
+function quitarTraslado(e,i,id){
+  const t=e.cambios?.[i]?.trasladar?.[id];if(!t)return;
+  const d=e.cambios[t.a];if(d?.anadir)d.anadir=d.anadir.filter(x=>x.id!==`m-${id}-${i}`);
+  delete e.cambios[i].trasladar[id];
 }
 function podar(e){
   const lim=(n)=>iso(addDias(new Date(),-n));
@@ -251,8 +264,10 @@ function bloquesDe(fecha){
   for(const fuente of[agenda.excepciones?.[i],cambios[i]]){
     if(!fuente)continue;
     if(fuente.quitar?.length)lista=lista.filter(b=>!fuente.quitar.includes(b.id));
+    if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>({...b,nuevo:!b.movidoDe})));
     if(fuente.mover)lista=lista.map(b=>fuente.mover[b.id]?{...b,...fuente.mover[b.id],movido:true}:b);
-    if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>({...b,nuevo:true})));
+    if(fuente.cancelar?.length)lista=lista.map(b=>fuente.cancelar.includes(b.id)?{...b,cancelado:true}:b);
+    if(fuente.trasladar)lista=lista.map(b=>fuente.trasladar[b.id]?{...b,trasladado:fuente.trasladar[b.id]}:b);
   }
   return lista.sort((a,b)=>aMin(a.inicio)-aMin(b.inicio));
 }
@@ -264,7 +279,7 @@ function resumenSemana(ref){
   for(let k=0;k<7;k++){
     const f=addDias(lun,k),i=iso(f);
     for(const b of bloquesDe(f)){
-      if(b.tipo!=='filo')continue;
+      if(b.tipo!=='filo'||b.cancelado||b.trasladado)continue;
       const d=aMin(b.fin)-aMin(b.inicio);plan+=d;if(esHecho(i,b.id))hechos+=d;
     }
   }
@@ -291,27 +306,37 @@ function tarjetaMeta(ref){
   nodo.append(chips);return nodo;
 }
 
-// Los huecos de menos de una hora muestran su duración (15 min, 30 min, 45 min…).
-function textoHueco(ini,fin){
-  const d=aMin(fin)-aMin(ini);
-  return ` Hueco · ${d<60?d+' min · ':''}${ini}–${fin}`;
+// Hueco de una hora o más: casilla completa como las demás actividades.
+// Hueco de menos de una hora: línea pequeña que solo indica la duración (15 min, 30 min, 45 min…).
+function durTxt(d){return d<60?d+' min':(d%60?Math.floor(d/60)+' h '+(d%60)+' min':(d/60)+' h')}
+function tarjetaHueco(ini,fin,enCurso,pasado,onclick){
+  const d=aMin(fin)-aMin(ini),alt=`Hueco, ${durTxt(d)}, ${ini} a ${fin}`;
+  const etiqueta=enCurso?el('span',{class:'tag'},'Ahora'):null;
+  if(d<60)return el(onclick?'button':'div',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
+    el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${durTxt(d)}`,etiqueta);
+  return el(onclick?'button':'div',{class:`block t-ventana sinck${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
+    el('div',{class:'t'},el('b',{},ini),fin),
+    el('div',{},el('div',{class:'n'},'🕳️ Hueco',etiqueta),el('div',{class:'d'},durTxt(d))),
+    el('div',{class:'ck','aria-hidden':'true'}));
 }
 
 function tarjetaBloque(b,i,esHoy,ahoraMin){
   const ini=aMin(b.inicio),fin=aMin(b.fin);
   const enCurso=esHoy&&ahoraMin>=ini&&ahoraMin<fin;
   const pasado=esHoy&&ahoraMin>=fin;
-  const h=esHecho(i,b.id);
-  if(b.tipo==='ventana')return el('button',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,
-    'aria-label':`Hueco, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,i)},
-    el('span',{'aria-hidden':'true'},'🕳️'),textoHueco(b.inicio,b.fin),enCurso?el('span',{class:'tag'},'Ahora'):null);
-  return el('button',{class:`block t-${b.tipo}${h?' hecho':''}${enCurso?' ahora':''}${pasado?' pasado':''}${b.tipo==='ventana'?' ventana':''}`,
-      'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
+  const h=esHecho(i,b.id)&&!b.cancelado&&!b.trasladado;
+  if(b.tipo==='ventana')return tarjetaHueco(b.inicio,b.fin,enCurso,pasado,()=>abrirBloque(b,i));
+  const estadoCls=b.cancelado?' cancelada':b.trasladado?' trasladada':'';
+  const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
+  const detalle=b.cancelado?'Cancelada':b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:(TIPOS[b.tipo]||b.tipo);
+  return el('button',{class:`block t-${b.tipo}${estadoCls}${h?' hecho':''}${enCurso&&!estadoCls?' ahora':''}${pasado?' pasado':''}`,
+      'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${b.cancelado?', cancelada':b.trasladado?', movida':''}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},b.inicio),b.fin),
     el('div',{},
-      el('div',{class:'n'},b.titulo,enCurso?el('span',{class:'tag'},'Ahora'):null,b.movido?el('span',{class:'tag'},'Movido'):null,b.nuevo?el('span',{class:'tag'},'Nuevo'):null),
-      el('div',{class:'d'},TIPOS[b.tipo]||b.tipo,b.nota?` · ${b.nota}`:'')),
-    el('div',{class:'ck','aria-hidden':'true'},h?'✓':''));
+      el('div',{class:'n'},icono+b.titulo,enCurso&&!estadoCls?el('span',{class:'tag'},'Ahora'):null,b.movido?el('span',{class:'tag'},'Movido'):null,
+        b.movidoDe?el('span',{class:'tag'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo?el('span',{class:'tag'},'Nuevo'):null),
+      el('div',{class:'d'},detalle,b.nota&&!estadoCls?` · ${b.nota}`:'')),
+    el('div',{class:'ck','aria-hidden':'true'},estadoCls?'':(h?'✓':'')));
 }
 
 function listaDia(fecha,destino){
@@ -322,7 +347,7 @@ function listaDia(fecha,destino){
   const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
   const items=bloques.map(b=>({b}));
   let cur=480;
-  for(const b of [...bloques].sort((x,y)=>aMin(x.inicio)-aMin(y.inicio))){
+  for(const b of bloques.filter(x=>!x.cancelado&&!x.trasladado).sort((x,y)=>aMin(x.inicio)-aMin(y.inicio))){
     const s=aMin(b.inicio);
     if(s-cur>=10)items.push({gap:{inicio:hm(cur),fin:hm(Math.min(s,1380))},ord:cur});
     cur=Math.max(cur,aMin(b.fin));
@@ -333,8 +358,7 @@ function listaDia(fecha,destino){
   for(const it of items){
     if(it.b){destino.append(tarjetaBloque(it.b,i,hoy,ahoraMin));continue}
     const g=it.gap,enCurso=hoy&&ahoraMin>=aMin(g.inicio)&&ahoraMin<aMin(g.fin),pasado=hoy&&ahoraMin>=aMin(g.fin);
-    destino.append(el('div',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':`Hueco, ${g.inicio} a ${g.fin}`},
-      el('span',{'aria-hidden':'true'},'🕳️'),textoHueco(g.inicio,g.fin),enCurso?el('span',{class:'tag'},'Ahora'):null));
+    destino.append(tarjetaHueco(g.inicio,g.fin,enCurso,pasado,null));
   }
   const ex=agenda.excepciones?.[i]?.nota;if(ex)destino.append(el('div',{class:'note'},ex));
 }
@@ -387,25 +411,95 @@ function pendientesRespaldo(){
     for(const id of c.quitar||[])if(!(ex.quitar||[]).includes(id))n++;
     for(const[id,m]of Object.entries(c.mover||{})){const e=ex.mover?.[id];if(!e||e.inicio!==m.inicio||e.fin!==m.fin)n++}
     for(const b of c.anadir||[])if(!(ex.anadir||[]).some(x=>x.id===b.id))n++;
+    for(const id of c.cancelar||[])if(!(ex.cancelar||[]).includes(id))n++;
+    for(const id of Object.keys(c.trasladar||{}))if(!ex.trasladar?.[id])n++;
   }
   return n;
 }
 
 function fechaDeVista(){const a=new Date();return vista==='manana'?addDias(a,1):vista.startsWith('dia:')?fromIso(vista.slice(4)):a}
 
+const fechaCorta=fi=>{const d=fromIso(fi);return `${DIAS_N[d.getDay()]} ${d.getDate()}`};
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+
+// Horas de inicio disponibles ese día para algo de `dur` minutos (entre las 8:00 y las 23:00).
+// Cuenta como libre: los huecos, lo cancelado y lo movido a otro sitio.
+function horasLibres(fi,dur,ignorarId){
+  const lista=bloquesDe(fromIso(fi));
+  const oc=lista.filter(x=>x.tipo!=='ventana'&&!x.cancelado&&!x.trasladado&&x.id!==ignorarId).map(x=>[aMin(x.inicio),aMin(x.fin)]);
+  const cand=new Set();
+  for(let s=480;s+dur<=1380;s+=15)cand.add(s);
+  for(const[,z]of oc)cand.add(z);
+  for(const x of lista)if(x.tipo==='ventana')cand.add(aMin(x.inicio));
+  const ahora=new Date(),esHoy=fi===iso(ahora),ahoraMin=ahora.getHours()*60+ahora.getMinutes();
+  return[...cand].filter(s=>s>=480&&s+dur<=1380&&!(esHoy&&s<=ahoraMin)&&!oc.some(([a,z])=>s<z&&s+dur>a)).sort((p,q)=>p-q);
+}
+// Sugerencia: primero un «hueco para mover clases» en los próximos 14 días; si no, el primer espacio libre entre 9:00 y 21:00.
+function sugerir(b,i){
+  const dur=aMin(b.fin)-aMin(b.inicio),hoy=iso(new Date());
+  for(const solo of[true,false])for(let k=0;k<=14;k++){
+    const fi=iso(addDias(fromIso(i),k));if(fi<hoy)continue;
+    const libres=horasLibres(fi,dur,b.id);
+    const vent=bloquesDe(fromIso(fi)).filter(x=>x.tipo==='ventana');
+    const s=libres.find(t=>solo?vent.some(v=>t>=aMin(v.inicio)&&t+dur<=aMin(v.fin)):(t>=540&&t+dur<=1260));
+    if(s!==undefined)return{fecha:fi,s,hueco:solo};
+  }
+  return null;
+}
+
 function abrirBloque(b,i){
   const dlg=$('#dlgBloque'),box=$('#bloqueForm');box.replaceChildren();
-  const ini=el('input',{type:'time',value:b.inicio}),fin=el('input',{type:'time',value:b.fin});
-  const h=esHecho(i,b.id);
-  box.append(el('h2',{},b.titulo),el('div',{class:'small'},`${TIPOS[b.tipo]||b.tipo} · ${b.inicio}-${b.fin}`+(b.nota?` · ${b.nota}`:'')),
-    el('label',{},'Mover a otra hora (solo este día)'),el('div',{class:'row'},ini,fin),
+  const h=esHecho(i,b.id),cerrar=el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar');
+  const info=el('div',{class:'small'},`${TIPOS[b.tipo]||b.tipo} · ${b.inicio}-${b.fin}`+(b.nota?` · ${b.nota}`:''));
+  if(b.tipo==='ventana'){
+    box.append(el('h2',{},'🕳️ Hueco'),info,el('div',{class:'actions'},
+      el('button',{class:'btn warn',onclick:()=>{registrar(b.nuevo?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar hoy'),cerrar));
+    dlg.showModal();return;
+  }
+  if(b.cancelado||b.trasladado){
+    box.append(el('h2',{},(b.cancelado?'❌ ':'↪️ ')+b.titulo),
+      el('div',{class:'small'},b.cancelado?'Cancelada':`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`),
+      el('div',{class:'actions'},
+        el('button',{class:'btn main',onclick:()=>{registrar({t:'restaurar',i,id:b.id});dlg.close()}},b.cancelado?'Quitar la cancelación':'Deshacer el movimiento'),
+        cerrar));
+    dlg.showModal();return;
+  }
+  const dur=aMin(b.fin)-aMin(b.inicio);
+  const panelMover=()=>{
+    box.replaceChildren();
+    const sug=sugerir(b,i);
+    const hoy=iso(new Date());
+    const fecha=el('input',{type:'date',min:hoy,value:sug?sug.fecha:(i<hoy?hoy:i)});
+    const hora=el('select',{'aria-label':'Hora disponible'});
+    const aviso=el('div',{class:'small'});
+    const rellenar=(preferida)=>{
+      hora.replaceChildren();
+      const libres=fecha.value?horasLibres(fecha.value,dur,b.id):[];
+      for(const s of libres)hora.append(el('option',{value:s},`${hm(s)}–${hm(s+dur)}`));
+      if(preferida!=null&&libres.includes(preferida))hora.value=String(preferida);
+      aviso.textContent=libres.length?`${libres.length} horario(s) disponible(s) para ${dur} min.`:'No hay espacios disponibles ese día.';
+      ok.disabled=!libres.length;
+    };
+    const ok=el('button',{class:'btn main',onclick:()=>{
+      const s=Number(hora.value),a=fecha.value;if(!a||Number.isNaN(s))return;
+      registrar({t:'trasladar',i,id:b.id,a,inicio:hm(s),fin:hm(s+dur),
+        b:{id:`m-${b.id}-${i}`,inicio:hm(s),fin:hm(s+dur),tipo:b.tipo,titulo:b.titulo,...(b.nota?{nota:b.nota}:{}),movidoDe:i}});
+      dlg.close()}},'Mover');
+    fecha.addEventListener('change',()=>rellenar(null));
+    box.append(el('h2',{},`↪️ Mover: ${b.titulo}`),info,
+      sug?el('div',{class:'mover-sug'},el('b',{},'Sugerencia: '),`${fechaCorta(sug.fecha)}, ${hm(sug.s)}–${hm(sug.s+dur)}`,sug.hueco?' (hueco para mover clases)':' (espacio libre)',' ',
+        el('button',{class:'btn',onclick:()=>{fecha.value=sug.fecha;rellenar(sug.s)}},'Usar')):el('div',{class:'mover-sug'},'No encuentro espacio en los próximos 14 días.'),
+      el('label',{},'Día'),fecha,el('label',{},'Hora (solo espacios disponibles)'),hora,aviso,
+      el('div',{class:'actions'},ok,el('button',{class:'btn',onclick:()=>abrirBloque(b,i)},'Volver')));
+    rellenar(sug?sug.s:null);
+  };
+  box.append(el('h2',{},b.titulo),info,
     el('div',{class:'actions'},
       el('button',{class:'btn main',onclick:()=>{alternarHecho(i,b.id);dlg.close()}},h?'Desmarcar':'Marcar hecho'),
-      el('button',{class:'btn',onclick:()=>{if(aMin(fin.value)<=aMin(ini.value)){fin.setCustomValidity('x');fin.reportValidity();return}
-        registrar({t:'mover',i,id:b.id,inicio:ini.value,fin:fin.value});dlg.close()}},'Guardar hora'),
-      el('button',{class:'btn warn',onclick:()=>{
-        registrar(b.nuevo?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar hoy'),
-      el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')));
+      el('button',{class:'btn warn',onclick:()=>{registrar({t:'cancelar',i,id:b.id});dlg.close()}},'❌ Cancelada'),
+      el('button',{class:'btn',onclick:panelMover},'↪️ Movida'),
+      b.nuevo?el('button',{class:'btn warn',onclick:()=>{registrar({t:'quitarNuevo',i,id:b.id});dlg.close()}},'Quitar'):null,
+      cerrar));
   dlg.showModal();
 }
 

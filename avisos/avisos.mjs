@@ -39,6 +39,8 @@ function bloques(agenda, iso, dia) {
     if (e.quitar?.length) l = l.filter((b) => !e.quitar.includes(b.id));
     if (e.mover) l = l.map((b) => (e.mover[b.id] ? { ...b, ...e.mover[b.id] } : b));
     if (e.anadir?.length) l.push(...e.anadir);
+    if (e.cancelar?.length) l = l.filter((b) => !e.cancelar.includes(b.id));
+    if (e.trasladar) l = l.filter((b) => !e.trasladar[b.id]);
   }
   return l.sort((a, b) => aMin(a.inicio) - aMin(b.inicio));
 }
