@@ -34,11 +34,12 @@ function sumarDia(iso, n) {
 }
 function bloques(agenda, iso, dia) {
   let l = (agenda.plantilla[dia] || []).map((b) => ({ ...b }));
-  const e = agenda.excepciones?.[iso];
-  if (e) {
+  // Cambios escritos a mano (excepciones) y copiados desde la app (excepciones_app).
+  for (const e of [agenda.excepciones?.[iso], agenda.excepciones_app?.[iso]]) {
+    if (!e) continue;
     if (e.quitar?.length) l = l.filter((b) => !e.quitar.includes(b.id));
-    if (e.mover) l = l.map((b) => (e.mover[b.id] ? { ...b, ...e.mover[b.id] } : b));
     if (e.anadir?.length) l.push(...e.anadir);
+    if (e.mover) l = l.map((b) => (e.mover[b.id] ? { ...b, ...e.mover[b.id] } : b));
     if (e.cancelar?.length) l = l.filter((b) => !e.cancelar.includes(b.id));
     if (e.trasladar) l = l.filter((b) => !e.trasladar[b.id]);
   }
