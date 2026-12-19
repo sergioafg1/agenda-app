@@ -325,10 +325,26 @@ function render(){
     const pend=agenda.pendientes||[];
     if(vista==='hoy'&&pend.length)main.append(el('section',{class:'card'},el('b',{},'Pendientes'),el('ul',{class:'small'},...pend.map(p=>el('li',{},p)))));
   }
-  const nCamb=Object.values(cambios).reduce((s,c)=>s+(c.quitar?.length||0)+Object.keys(c.mover||{}).length+(c.anadir?.length||0),0);
-  if(nCamb)main.append(el('div',{class:'note'},`Tienes ${nCamb} cambio(s) hechos en este dispositivo. `,
-    el('button',{class:'btn',onclick:copiarCambios},'Copiar para Code o Duet')));
+  const nCamb=pendientesRespaldo();
+  if(nCamb)main.append(el('div',{class:'note',role:'status'},
+    el('b',{},`${nCamb} cambio(s) de horario sin pasar al respaldo. `),
+    'Cuando enciendas el PC, escribe a Claude: «revisa los cambios del móvil». ',
+    el('button',{class:'btn',onclick:copiarCambios},'Copiar los cambios')));
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===(vista.startsWith('dia:')?'':vista))));
+}
+
+// Cambios hechos en la app (hoy o en el futuro) que todavía no están en agenda.json.
+function pendientesRespaldo(){
+  if(!agenda)return 0;
+  const hoy=iso(new Date());let n=0;
+  for(const[fecha,c]of Object.entries(cambios)){
+    if(fecha<hoy)continue;
+    const ex=agenda.excepciones?.[fecha]||{};
+    for(const id of c.quitar||[])if(!(ex.quitar||[]).includes(id))n++;
+    for(const[id,m]of Object.entries(c.mover||{})){const e=ex.mover?.[id];if(!e||e.inicio!==m.inicio||e.fin!==m.fin)n++}
+    for(const b of c.anadir||[])if(!(ex.anadir||[]).some(x=>x.id===b.id))n++;
+  }
+  return n;
 }
 
 function fechaDeVista(){const a=new Date();return vista==='manana'?addDias(a,1):vista.startsWith('dia:')?fromIso(vista.slice(4)):a}
