@@ -121,7 +121,7 @@ input,select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10
     <div class="sync" id="sync"></div>
   </div>
   <div style="display:flex;gap:8px">
-    <button class="icon-btn" id="btnDuet" aria-label="Hablar con Duet o dejar un encargo" style="padding:0 12px;font-weight:600">💬 Duet</button>
+    <button class="icon-btn" id="btnDuet" aria-label="Hablar con Claude o dejar un encargo"></button>
     <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙</button>
   </div>
 </header>
@@ -635,6 +635,14 @@ async function hablarConDuet(conCambios){
   window.open(cfg.duet||'https://claude.ai/code','_blank','noopener');
 }
 
+// Logo de Claude (estrella de rayos), dibujado aquí para no depender de internet.
+function logoClaude(px){
+  const largos=[40,30,38,28,40,30,38,28,40,30,38,28];
+  const rayos=largos.map((l,k)=>{const a=k*30*Math.PI/180;return `<line x1="50" y1="50" x2="${(50+l*Math.sin(a)).toFixed(1)}" y2="${(50-l*Math.cos(a)).toFixed(1)}"/>`}).join('');
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g stroke="#d97757" stroke-width="9" stroke-linecap="round">${rayos}</g><circle cx="50" cy="50" r="9" fill="#d97757"/></svg>`;
+  const im=document.createElement('img');im.src='data:image/svg+xml;utf8,'+encodeURIComponent(svg);im.alt='';im.width=px;im.height=px;im.style.verticalAlign='middle';return im;
+}
+$('#btnDuet').append(logoClaude(26));
 // Chat con Duet (en vivo) y bandeja de encargos (se atienden al abrir una sesión).
 function abrirChat(){
   const dlg=$('#dlgBloque'),box=$('#bloqueForm');box.replaceChildren();
@@ -655,7 +663,7 @@ function abrirChat(){
   const enviar=el('button',{class:'btn main grande',onclick:()=>{const t=txt.value.trim();if(!t){txt.focus();return}
     registrar({t:'mensaje',id:`msg-${Date.now()}`,ts:new Date().toISOString(),texto:t});txt.value='';pintar()}},'📨 Dejar el encargo');
   if(!conEstado()){enviar.disabled=true;enviar.title='Falta la clave de estado en Ajustes'}
-  box.append(el('h2',{},'💬 ¿Qué necesitas?'),
+  box.append(el('h2',{},logoClaude(24),' ¿Qué necesitas?'),
     el('section',{class:'opc'},
       el('h3',{},'🗣️ Hablar ahora con Duet'),
       el('p',{class:'small'},'Chatea en directo en la app de Claude. Funciona con el PC encendido.'),
