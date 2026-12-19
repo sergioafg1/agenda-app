@@ -1,6 +1,6 @@
 // Service worker mínimo: guarda la app para abrirla sin conexión.
 // Los datos de la agenda NO pasan por aquí: la app los guarda en el dispositivo.
-const VERSION = 'agenda-v1';
+const VERSION = 'agenda-v2';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   // Red primero para recibir las actualizaciones; caché si no hay conexión.
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then((r) => {
         const copia = r.clone();
         caches.open(VERSION).then((c) => c.put(e.request, copia));
