@@ -406,7 +406,14 @@ async function sincronizar(avisar){
     if(!cambioDatos&&!avisar)return;
   }catch(e){
     s.textContent=agenda?'Sin conexión: mostrando la última copia guardada':'No se pudo cargar la agenda';
-    if(avisar)alert('No se pudo sincronizar. Revisa el repositorio y la clave.');
+    if(avisar){
+      const c=String(e.message);
+      const motivo=c==='401'?'GitHub no reconoce la clave: revisa que está copiada completa y sin espacios.'
+        :c==='403'?'La clave no tiene permiso o caducó.'
+        :c==='404'?'GitHub no encuentra el repositorio o la clave no tiene acceso a él: revisa el nombre y que la clave incluya agenda-datos con Contents en solo lectura.'
+        :'Revisa la conexión, el repositorio y la clave.';
+      alert(`No se pudo sincronizar (código ${c}). ${motivo}`);
+    }
   }
   render();
 }
