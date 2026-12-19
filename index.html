@@ -131,10 +131,99 @@ function el(tag,attrs={},...kids){
 
 let agenda=store.get('agenda.cache',null);
 let vista='hoy';
-let cambios=store.get('agenda.cambios',{});     // {iso:{quitar:[],mover:{},anadir:[]}}
-let hecho=store.get('agenda.hecho',{});         // {iso:[ids]}
-let flex=store.get('agenda.flex',{});           // {lunesISO:{id:n}}
-let cfg=store.get('agenda.cfg',{repo:'sergioafg1/agenda-datos',token:''});
+let cfg={repo:'sergioafg1/agenda-datos',token:'',repoEstado:'sergioafg1/agenda-estado',tokenEstado:'',...store.get('agenda.cfg',{})};
+
+// Estado compartido entre dispositivos: marcas, contadores y cambios puntuales.
+// "estado" es la última copia conocida del repositorio de estado; "cola" son las
+// operaciones hechas aquí que aún no se han subido. La vista = estado + cola.
+let estado=store.get('agenda.estado',{hecho:{},flex:{},cambios:{}});
+let cola=store.get('agenda.cola',[]);
+let cambios={},hecho={},flex={};   // {iso:{quitar,mover,anadir}}, {iso:[ids]}, {lunesISO:{id:n}}
+
+function aplicar(e,op){
+  e.hecho=e.hecho||{};e.flex=e.flex||{};e.cambios=e.cambios||{};
+  const cam=()=>(e.cambios[op.i]=e.cambios[op.i]||{});
+  switch(op.t){
+    case'hecho':{const s=new Set(e.hecho[op.i]||[]);op.v?s.add(op.id):s.delete(op.id);
+      if(s.size)e.hecho[op.i]=[...s];else delete e.hecho[op.i];break}
+    case'flex':e.flex[op.sem]={...(e.flex[op.sem]||{}),[op.id]:op.n};break;
+    case'mover':{const c=cam();c.mover={...(c.mover||{}),[op.id]:{inicio:op.inicio,fin:op.fin}};break}
+    case'quitar':{const c=cam();c.quitar=[...new Set([...(c.quitar||[]),op.id])];break}
+    case'quitarNuevo':{const c=cam();c.anadir=(c.anadir||[]).filter(x=>x.id!==op.id);break}
+    case'anadir':{const c=cam();c.anadir=[...(c.anadir||[]).filter(x=>x.id!==op.b.id),op.b];break}
+    case'vaciar':e.hecho={};e.flex={};e.cambios={};break;
+  }
+  return e;
+}
+function podar(e){
+  const lim=(n)=>iso(addDias(new Date(),-n));
+  for(const k of Object.keys(e.cambios||{}))if(k<lim(14))delete e.cambios[k];
+  for(const k of Object.keys(e.hecho||{}))if(k<lim(90))delete e.hecho[k];
+  for(const k of Object.keys(e.flex||{}))if(k<lim(90))delete e.flex[k];
+}
+function calcularVista(){
+  const e=JSON.parse(JSON.stringify(estado));
+  for(const op of cola)aplicar(e,op);
+  cambios=e.cambios||{};hecho=e.hecho||{};flex=e.flex||{};
+}
+calcularVista();
+
+const b64a=s=>{const u=new TextEncoder().encode(s);let t='';for(const c of u)t+=String.fromCharCode(c);return btoa(t)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const conEstado=()=>!!(cfg.tokenEstado&&cfg.repoEstado);
+const urlEstado=()=>`https://api.github.com/repos/${cfg.repoEstado}/contents/estado.json`;
+const cabEstado=()=>({Authorization:`Bearer ${cfg.tokenEstado}`,Accept:'application/vnd.github+json'});
+
+async function leerEstado(){
+  const r=await fetch(urlEstado(),{headers:cabEstado(),cache:'no-store'});
+  if(r.status===404)return{e:{hecho:{},flex:{},cambios:{}},sha:undefined};
+  if(!r.ok)throw new Error('estado '+r.status);
+  const j=await r.json();
+  return{e:JSON.parse(b64d(j.content)),sha:j.sha};
+}
+async function escribirEstado(e,sha){
+  const r=await fetch(urlEstado(),{method:'PUT',headers:cabEstado(),
+    body:JSON.stringify({message:'Estado de la agenda',content:b64a(JSON.stringify(e)),sha})});
+  if(r.status===409||r.status===422)return false;   // otro dispositivo escribió antes: reintentar
+  if(!r.ok)throw new Error('escritura '+r.status);
+  return true;
+}
+function guardarLocal(){store.set('agenda.estado',estado);store.set('agenda.cola',cola)}
+
+let subiendo=false,pendienteOtraVez=false;
+async function subir(){
+  if(!conEstado()){ // modo solo local
+    for(const op of cola)aplicar(estado,op);
+    cola=[];podar(estado);guardarLocal();calcularVista();return;
+  }
+  if(subiendo){pendienteOtraVez=true;return}
+  subiendo=true;
+  try{
+    for(let intento=0;intento<4&&cola.length;intento++){
+      const r=await leerEstado();
+      const lote=cola.slice();
+      for(const op of lote)aplicar(r.e,op);
+      podar(r.e);
+      if(await escribirEstado(r.e,r.sha)){estado=r.e;cola=cola.slice(lote.length);guardarLocal();break}
+    }
+    $('#sync').dataset.estado='ok';
+  }catch{$('#sync').dataset.estado='sin-conexion'}
+  finally{subiendo=false}
+  calcularVista();render();
+  if(pendienteOtraVez){pendienteOtraVez=false;subir()}
+}
+function registrar(op){cola.push(op);guardarLocal();calcularVista();render();subir()}
+
+let ultimoEstado='';
+async function traerEstado(){
+  if(!conEstado())return;
+  try{
+    const r=await leerEstado();
+    const s=JSON.stringify(r.e);
+    if(s!==ultimoEstado){ultimoEstado=s;estado=r.e;guardarLocal();calcularVista();render()}
+    $('#sync').dataset.estado='ok';
+  }catch{$('#sync').dataset.estado='sin-conexion'}
+}
 
 function bloquesDe(fecha){
   if(!agenda)return[];
@@ -150,10 +239,7 @@ function bloquesDe(fecha){
   return lista.sort((a,b)=>aMin(a.inicio)-aMin(b.inicio));
 }
 const esHecho=(i,id)=>(hecho[i]||[]).includes(id);
-function alternarHecho(i,id){
-  const s=new Set(hecho[i]||[]);s.has(id)?s.delete(id):s.add(id);
-  hecho[i]=[...s];store.set('agenda.hecho',hecho);render();
-}
+function alternarHecho(i,id){registrar({t:'hecho',i,id,v:!esHecho(i,id)})}
 
 function resumenSemana(ref){
   const lun=lunesDe(ref);let plan=0,hechos=0;
@@ -181,7 +267,7 @@ function tarjetaMeta(ref){
   for(const t of agenda.tareas_flexibles||[]){
     const n=sem[t.id]||0,ok=n>=t.veces_semana;
     chips.append(el('button',{class:'chip'+(ok?' ok':''),'aria-label':`${t.titulo}: ${n} de ${t.veces_semana} veces. Pulsa para sumar`,
-      onclick:()=>{flex[r.lun]={...sem,[t.id]:(n>=t.veces_semana?0:n+1)};store.set('agenda.flex',flex);render()}},
+      onclick:()=>registrar({t:'flex',sem:r.lun,id:t.id,n:(n>=t.veces_semana?0:n+1)})},
       `${t.titulo} ${n}/${t.veces_semana}`));
   }
   nodo.append(chips);return nodo;
@@ -256,13 +342,12 @@ function abrirBloque(b,i){
     el('div',{class:'actions'},
       el('button',{class:'btn main',onclick:()=>{alternarHecho(i,b.id);dlg.close()}},h?'Desmarcar':'Marcar hecho'),
       el('button',{class:'btn',onclick:()=>{if(aMin(fin.value)<=aMin(ini.value)){fin.setCustomValidity('x');fin.reportValidity();return}
-        cambiar(i,c=>{c.mover={...(c.mover||{}),[b.id]:{inicio:ini.value,fin:fin.value}}});dlg.close()}},'Guardar hora'),
-      el('button',{class:'btn warn',onclick:()=>{cambiar(i,c=>{
-        if(b.nuevo){c.anadir=(c.anadir||[]).filter(x=>x.id!==b.id)}else{c.quitar=[...new Set([...(c.quitar||[]),b.id])]}});dlg.close()}},'Quitar hoy'),
+        registrar({t:'mover',i,id:b.id,inicio:ini.value,fin:fin.value});dlg.close()}},'Guardar hora'),
+      el('button',{class:'btn warn',onclick:()=>{
+        registrar(b.nuevo?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar hoy'),
       el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')));
   dlg.showModal();
 }
-function cambiar(i,fn){const c=cambios[i]||{};fn(c);cambios[i]=c;store.set('agenda.cambios',cambios);render()}
 
 $('#btnAnadir').addEventListener('click',()=>{
   const dlg=$('#dlgAnadir'),box=$('#anadirForm');box.replaceChildren();
@@ -273,7 +358,7 @@ $('#btnAnadir').addEventListener('click',()=>{
     el('label',{},'Título'),tit,el('label',{},'Tipo'),tipo,el('label',{},'Horario'),el('div',{class:'row'},ini,fin),
     el('div',{class:'actions'},el('button',{class:'btn main',onclick:()=>{
       if(!tit.value.trim()||aMin(fin.value)<=aMin(ini.value)){tit.reportValidity();return}
-      cambiar(i,c=>{c.anadir=[...(c.anadir||[]),{id:`n-${Date.now()}`,inicio:ini.value,fin:fin.value,tipo:tipo.value,titulo:tit.value.trim()}]});dlg.close()}},'Añadir'),
+      registrar({t:'anadir',i,b:{id:`n-${Date.now()}`,inicio:ini.value,fin:fin.value,tipo:tipo.value,titulo:tit.value.trim()}});dlg.close()}},'Añadir'),
       el('button',{class:'btn',onclick:()=>dlg.close()},'Cancelar')));
   dlg.showModal();
 });
@@ -288,13 +373,17 @@ function abrirAjustes(){
   const dlg=$('#dlgAjustes'),box=$('#ajustesForm');box.replaceChildren();
   const repo=el('input',{type:'text',value:cfg.repo,autocapitalize:'off',autocomplete:'off'});
   const token=el('input',{type:'password',value:cfg.token,autocomplete:'off',placeholder:'github_pat_…'});
+  const repoE=el('input',{type:'text',value:cfg.repoEstado,autocapitalize:'off',autocomplete:'off'});
+  const tokenE=el('input',{type:'password',value:cfg.tokenEstado,autocomplete:'off',placeholder:'github_pat_… (opcional)'});
   box.append(el('h2',{},'Ajustes'),
     el('label',{},'Repositorio de datos (propietario/nombre)'),repo,
     el('label',{},'Clave de solo lectura (fine-grained token)'),token,
-    el('div',{class:'note'},'La clave se guarda solo en este dispositivo y solo debe poder leer el contenido de ese repositorio. Los avisos llegan por ntfy, que es una app aparte.'),
+    el('label',{},'Repositorio de estado (marcas y cambios compartidos)'),repoE,
+    el('label',{},'Clave de lectura y escritura solo para ese repositorio'),tokenE,
+    el('div',{class:'note'},'Las claves se guardan solo en este dispositivo. Sin la clave de estado, las marcas y cambios se guardan solo aquí. Los avisos llegan por ntfy, que es una app aparte.'),
     el('div',{class:'actions'},
-      el('button',{class:'btn main',onclick:async()=>{cfg={repo:repo.value.trim(),token:token.value.trim()};store.set('agenda.cfg',cfg);dlg.close();await sincronizar(true)}},'Guardar y sincronizar'),
-      el('button',{class:'btn warn',onclick:()=>{if(confirm('¿Borrar los cambios y marcas de este dispositivo?')){cambios={};hecho={};flex={};['agenda.cambios','agenda.hecho','agenda.flex'].forEach(k=>store.set(k,{}));dlg.close();render()}}},'Borrar cambios locales'),
+      el('button',{class:'btn main',onclick:async()=>{cfg={repo:repo.value.trim(),token:token.value.trim(),repoEstado:repoE.value.trim(),tokenEstado:tokenE.value.trim()};store.set('agenda.cfg',cfg);dlg.close();ultimoEstado='';await sincronizar(true);await subir();await traerEstado()}},'Guardar y sincronizar'),
+      el('button',{class:'btn warn',onclick:()=>{if(confirm('¿Borrar TODAS las marcas, contadores y cambios puntuales (también en los demás dispositivos)?')){dlg.close();registrar({t:'vaciar'})}}},'Borrar marcas y cambios'),
       el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')));
   dlg.showModal();
 }
@@ -311,20 +400,25 @@ async function sincronizar(avisar){
         {headers:{Authorization:`Bearer ${cfg.token}`,Accept:'application/vnd.github.raw+json'},cache:'no-store'});
     }else{s.textContent=agenda?'Sin conexión con el repositorio: se usa la última copia':'';return}
     if(!r.ok)throw new Error(r.status);
-    agenda=await r.json();store.set('agenda.cache',agenda);
-    s.textContent=`Sincronizado ${new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}`;
+    const nueva=await r.json(),cambioDatos=JSON.stringify(nueva)!==JSON.stringify(agenda);
+    agenda=nueva;store.set('agenda.cache',agenda);
+    s.textContent=`Sincronizado ${new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}`+(conEstado()?' · marcas compartidas':'');
+    if(!cambioDatos&&!avisar)return;
   }catch(e){
     s.textContent=agenda?'Sin conexión: mostrando la última copia guardada':'No se pudo cargar la agenda';
     if(avisar)alert('No se pudo sincronizar. Revisa el repositorio y la clave.');
   }
   render();
 }
+async function refrescar(){await Promise.all([sincronizar(false),traerEstado()]);if(cola.length)subir()}
 
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{vista=b.dataset.v;render()}));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar(false)});
-setInterval(()=>{if(!document.hidden)render()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refrescar()});
+window.addEventListener('online',refrescar);
+setInterval(()=>{if(!document.hidden)refrescar()},30000);   // casi en tiempo real, solo con la app a la vista
+setInterval(()=>{if(!document.hidden)render()},60000);      // actualiza «Ahora» y los bloques pasados
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();sincronizar(false);
+render();refrescar();
 </script>
 </body>
 </html>
