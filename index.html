@@ -405,7 +405,8 @@ async function sincronizar(avisar){
     s.textContent=`Sincronizado ${new Date().toLocaleTimeString('es',{hour:'2-digit',minute:'2-digit'})}`+(conEstado()?' · marcas compartidas':'');
     if(!cambioDatos&&!avisar)return;
   }catch(e){
-    s.textContent=agenda?'Sin conexión: mostrando la última copia guardada':'No se pudo cargar la agenda';
+    const cod=/^\d{3}$/.test(String(e.message))?` (código ${e.message})`:'';
+    s.textContent=agenda?`Sin conexión${cod}: mostrando la última copia guardada`:`No se pudo cargar la agenda${cod}`;
     if(avisar){
       const c=String(e.message);
       const motivo=c==='401'?'GitHub no reconoce la clave: revisa que está copiada completa y sin espacios.'
