@@ -109,7 +109,10 @@ input,select,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10
     <div class="sub" id="subtitulo"></div>
     <div class="sync" id="sync"></div>
   </div>
-  <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙</button>
+  <div style="display:flex;gap:8px">
+    <button class="icon-btn" id="btnDuet" aria-label="Hablar con Duet">💬</button>
+    <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">⚙</button>
+  </div>
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Vista">
@@ -169,14 +172,14 @@ function conBanderas(t){
 
 let agenda=store.get('agenda.cache',null);
 let vista='hoy';
-let cfg={repo:'sergioafg1/agenda-datos',token:'',repoEstado:'sergioafg1/agenda-estado',tokenEstado:'',...store.get('agenda.cfg',{})};
+let cfg={repo:'sergioafg1/agenda-datos',token:'',repoEstado:'sergioafg1/agenda-estado',tokenEstado:'',duet:'',...store.get('agenda.cfg',{})};
 
 // Estado compartido entre dispositivos: marcas, contadores y cambios puntuales.
 // "estado" es la última copia conocida del repositorio de estado; "cola" son las
 // operaciones hechas aquí que aún no se han subido. La vista = estado + cola.
 let estado=store.get('agenda.estado',{hecho:{},flex:{},cambios:{}});
 let cola=store.get('agenda.cola',[]);
-let cambios={},hecho={},flex={};   // {iso:{quitar,mover,anadir}}, {iso:[ids]}, {lunesISO:{id:n}}
+let cambios={},hecho={},flex={},mensajes=[];   // {iso:{quitar,mover,anadir}}, {iso:[ids]}, {lunesISO:{id:n}}
 
 function aplicar(e,op){
   e.hecho=e.hecho||{};e.flex=e.flex||{};e.cambios=e.cambios||{};
@@ -193,6 +196,7 @@ function aplicar(e,op){
     case'trasladar':{quitarTraslado(e,op.i,op.id);const c=cam();c.trasladar={...(c.trasladar||{}),[op.id]:{a:op.a,inicio:op.inicio,fin:op.fin}};
       const d=(e.cambios[op.a]=e.cambios[op.a]||{});d.anadir=[...(d.anadir||[]).filter(x=>x.id!==op.b.id),op.b];break}
     case'restaurar':{quitarTraslado(e,op.i,op.id);const c=cam();c.cancelar=(c.cancelar||[]).filter(x=>x!==op.id);if(c.mover)delete c.mover[op.id];break}
+    case'mensaje':e.mensajes=[...(e.mensajes||[]).filter(m=>m.id!==op.id),{id:op.id,ts:op.ts,texto:op.texto}];break;
     case'vaciar':e.hecho={};e.flex={};e.cambios={};break;
   }
   return e;
@@ -205,13 +209,14 @@ function quitarTraslado(e,i,id){
 function podar(e){
   const lim=(n)=>iso(addDias(new Date(),-n));
   for(const k of Object.keys(e.cambios||{}))if(k<lim(14))delete e.cambios[k];
+  if(e.mensajes)e.mensajes=e.mensajes.filter(m=>(m.ts||'').slice(0,10)>=lim(30));
   for(const k of Object.keys(e.hecho||{}))if(k<lim(90))delete e.hecho[k];
   for(const k of Object.keys(e.flex||{}))if(k<lim(90))delete e.flex[k];
 }
 function calcularVista(){
   const e=JSON.parse(JSON.stringify(estado));
   for(const op of cola)aplicar(e,op);
-  cambios=e.cambios||{};hecho=e.hecho||{};flex=e.flex||{};
+  cambios=e.cambios||{};hecho=e.hecho||{};flex=e.flex||{};mensajes=e.mensajes||[];
 }
 calcularVista();
 
@@ -414,6 +419,7 @@ function render(){
   if(nCamb)main.append(el('div',{class:'note',role:'status'},
     el('b',{},`${nCamb} cambio(s) de horario sin pasar al respaldo. `),
     'Cuando enciendas el PC, escribe a Claude: «revisa los cambios del móvil». ',
+    el('button',{class:'btn main',onclick:()=>hablarConDuet(true)},'💬 Pedírselo a Duet'),' ',
     el('button',{class:'btn',onclick:copiarCambios},'Copiar los cambios')));
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.v===(vista.startsWith('dia:')?'':vista))));
 }
@@ -589,21 +595,64 @@ function abrirAjustes(){
   const dlg=$('#dlgAjustes'),box=$('#ajustesForm');box.replaceChildren();
   const repo=el('input',{type:'text',value:cfg.repo,autocapitalize:'off',autocomplete:'off'});
   const token=el('input',{type:'password',value:cfg.token,autocomplete:'off',placeholder:'github_pat_…'});
+  const duet=el('input',{type:'url',value:cfg.duet||'',autocapitalize:'off',autocomplete:'off',placeholder:'https://claude.ai/code/… (opcional)'});
   const repoE=el('input',{type:'text',value:cfg.repoEstado,autocapitalize:'off',autocomplete:'off'});
   const tokenE=el('input',{type:'password',value:cfg.tokenEstado,autocomplete:'off',placeholder:'github_pat_… (opcional)'});
   box.append(el('h2',{},'Ajustes'),
     el('label',{},'Repositorio de datos (propietario/nombre)'),repo,
     el('label',{},'Clave de solo lectura (fine-grained token)'),token,
+    el('label',{},'Enlace de la sesión de Duet (botón 💬)'),duet,
     el('label',{},'Repositorio de estado (marcas y cambios compartidos)'),repoE,
     el('label',{},'Clave de lectura y escritura solo para ese repositorio'),tokenE,
     el('div',{class:'note'},'Las claves se guardan solo en este dispositivo. Sin la clave de estado, las marcas y cambios se guardan solo aquí. Los avisos llegan por ntfy, que es una app aparte.'),
     el('div',{class:'actions'},
-      el('button',{class:'btn main',onclick:async()=>{cfg={repo:repo.value.trim(),token:token.value.trim(),repoEstado:repoE.value.trim(),tokenEstado:tokenE.value.trim()};store.set('agenda.cfg',cfg);dlg.close();ultimoEstado='';await sincronizar(true);await subir();await traerEstado()}},'Guardar y sincronizar'),
+      el('button',{class:'btn main',onclick:async()=>{cfg={repo:repo.value.trim(),token:token.value.trim(),repoEstado:repoE.value.trim(),tokenEstado:tokenE.value.trim(),duet:duet.value.trim()};store.set('agenda.cfg',cfg);dlg.close();ultimoEstado='';await sincronizar(true);await subir();await traerEstado()}},'Guardar y sincronizar'),
       el('button',{class:'btn warn',onclick:()=>{if(confirm('¿Borrar TODAS las marcas, contadores y cambios puntuales (también en los demás dispositivos)?')){dlg.close();registrar({t:'vaciar'})}}},'Borrar marcas y cambios'),
       el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')));
   dlg.showModal();
 }
 $('#btnAjustes').addEventListener('click',abrirAjustes);
+
+// Hablar con Duet: abre su sesión (enlace de los Ajustes, o la lista de sesiones de Claude Code) y deja copiado un texto de ayuda.
+async function hablarConDuet(conCambios){
+  let texto='';
+  if(conCambios){
+    const n=pendientesRespaldo();
+    texto=n?`Revisa los cambios de horario que hice en la app y pásalos al respaldo (agenda.json, agendaDUET.md y la pestaña «Agenda Duet» de la hoja). Cambios:\n${JSON.stringify(cambios,null,2)}`:'';
+  }
+  if(texto){try{await navigator.clipboard.writeText(texto);alert('Texto copiado. En Duet, pégalo y envíalo.')}catch{prompt('Copia este texto y pégalo en Duet:',texto)}}
+  window.open(cfg.duet||'https://claude.ai/code','_blank','noopener');
+}
+
+// Chat con Duet (en vivo) y bandeja de encargos (se atienden al abrir una sesión).
+function abrirChat(){
+  const dlg=$('#dlgBloque'),box=$('#bloqueForm');box.replaceChildren();
+  const txt=el('textarea',{rows:3,placeholder:'Ej.: Dasha pasa a las 12:00 el jueves 24',style:'width:100%;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)'});
+  const lista=el('div');
+  const pintar=()=>{
+    lista.replaceChildren();
+    const ms=[...mensajes].sort((a,b)=>(b.ts||'').localeCompare(a.ts||'')).slice(0,8);
+    if(!ms.length)lista.append(el('div',{class:'small'},'Aún no hay encargos.'));
+    for(const m of ms){
+      lista.append(el('div',{class:'mover-sug'},
+        el('div',{class:'small'},(m.respuesta?'✅ Respondido':'⏳ Pendiente')+' · '+new Date(m.ts).toLocaleString('es',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})),
+        el('div',{},'Tú: '+m.texto),
+        m.respuesta?el('div',{},'Claude: '+m.respuesta):null));
+    }
+  };
+  box.append(el('h2',{},'💬 Duet y Claude'),
+    el('button',{class:'btn main',style:'width:100%',onclick:()=>{dlg.close();hablarConDuet(true)}},'Chatear ahora con Duet'),
+    el('div',{class:'small'},'Abre la sesión de Duet en la app de Claude. Necesita el PC encendido.'),
+    el('label',{},'Dejar un encargo'),txt,
+    el('div',{class:'small'},conEstado()?'Se guarda y se atiende la próxima vez que abras una sesión con Claude o Duet. Sirve con el PC apagado.':'Para dejar encargos hace falta la clave de estado (Ajustes).'),
+    el('div',{class:'actions'},
+      el('button',{class:'btn main',onclick:()=>{const t=txt.value.trim();if(!t||!conEstado())return;
+        registrar({t:'mensaje',id:`msg-${Date.now()}`,ts:new Date().toISOString(),texto:t});txt.value='';pintar()}},'Enviar encargo'),
+      el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar')),
+    el('label',{},'Encargos recientes'),lista);
+  pintar();dlg.showModal();
+}
+$('#btnDuet').addEventListener('click',abrirChat);
 
 async function sincronizar(avisar){
   const s=$('#sync');
