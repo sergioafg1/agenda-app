@@ -296,7 +296,24 @@ function listaDia(fecha,destino){
   const i=iso(fecha),hoy=iso(new Date())===i,now=new Date(),ahoraMin=now.getHours()*60+now.getMinutes();
   const bloques=bloquesDe(fecha);
   if(!bloques.length){destino.append(el('div',{class:'empty'},'Nada planificado este día.'));return}
-  for(const b of bloques)destino.append(tarjetaBloque(b,i,hoy,ahoraMin));
+  // Huecos libres entre las 8:00 y las 23:00 (de 10 min o más), además de los bloques de tipo hueco.
+  const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const items=bloques.map(b=>({b}));
+  let cur=480;
+  for(const b of [...bloques].sort((x,y)=>aMin(x.inicio)-aMin(y.inicio))){
+    const s=aMin(b.inicio);
+    if(s-cur>=10)items.push({gap:{inicio:hm(cur),fin:hm(Math.min(s,1380))},ord:cur});
+    cur=Math.max(cur,aMin(b.fin));
+  }
+  if(1380-cur>=10)items.push({gap:{inicio:hm(cur),fin:'23:00'},ord:cur});
+  for(const it of items)it.ord=it.ord??aMin(it.b.inicio);
+  items.sort((x,y)=>x.ord-y.ord);
+  for(const it of items){
+    if(it.b){destino.append(tarjetaBloque(it.b,i,hoy,ahoraMin));continue}
+    const g=it.gap,enCurso=hoy&&ahoraMin>=aMin(g.inicio)&&ahoraMin<aMin(g.fin),pasado=hoy&&ahoraMin>=aMin(g.fin);
+    destino.append(el('div',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':`Hueco, ${g.inicio} a ${g.fin}`},
+      el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${g.inicio}–${g.fin}`,enCurso?el('span',{class:'tag'},'Ahora'):null));
+  }
   const ex=agenda.excepciones?.[i]?.nota;if(ex)destino.append(el('div',{class:'note'},ex));
 }
 
