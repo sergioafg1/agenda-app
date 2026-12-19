@@ -291,6 +291,12 @@ function tarjetaMeta(ref){
   nodo.append(chips);return nodo;
 }
 
+// Los huecos de menos de una hora muestran su duración (15 min, 30 min, 45 min…).
+function textoHueco(ini,fin){
+  const d=aMin(fin)-aMin(ini);
+  return ` Hueco · ${d<60?d+' min · ':''}${ini}–${fin}`;
+}
+
 function tarjetaBloque(b,i,esHoy,ahoraMin){
   const ini=aMin(b.inicio),fin=aMin(b.fin);
   const enCurso=esHoy&&ahoraMin>=ini&&ahoraMin<fin;
@@ -298,7 +304,7 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const h=esHecho(i,b.id);
   if(b.tipo==='ventana')return el('button',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,
     'aria-label':`Hueco, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,i)},
-    el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${b.inicio}–${b.fin}`,enCurso?el('span',{class:'tag'},'Ahora'):null);
+    el('span',{'aria-hidden':'true'},'🕳️'),textoHueco(b.inicio,b.fin),enCurso?el('span',{class:'tag'},'Ahora'):null);
   return el('button',{class:`block t-${b.tipo}${h?' hecho':''}${enCurso?' ahora':''}${pasado?' pasado':''}${b.tipo==='ventana'?' ventana':''}`,
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},b.inicio),b.fin),
@@ -328,7 +334,7 @@ function listaDia(fecha,destino){
     if(it.b){destino.append(tarjetaBloque(it.b,i,hoy,ahoraMin));continue}
     const g=it.gap,enCurso=hoy&&ahoraMin>=aMin(g.inicio)&&ahoraMin<aMin(g.fin),pasado=hoy&&ahoraMin>=aMin(g.fin);
     destino.append(el('div',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':`Hueco, ${g.inicio} a ${g.fin}`},
-      el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${g.inicio}–${g.fin}`,enCurso?el('span',{class:'tag'},'Ahora'):null));
+      el('span',{'aria-hidden':'true'},'🕳️'),textoHueco(g.inicio,g.fin),enCurso?el('span',{class:'tag'},'Ahora'):null));
   }
   const ex=agenda.excepciones?.[i]?.nota;if(ex)destino.append(el('div',{class:'note'},ex));
 }
