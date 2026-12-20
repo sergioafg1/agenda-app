@@ -14,14 +14,14 @@
   --acc:#0f766e; --acc-ink:#ffffff; --shadow:0 1px 2px rgba(0,0,0,.06);
   --clase:#f4c430; --clase-bg:#fff6d6; --filo:#6d4fc2; --filo-bg:#ece6fb;
   --prep:#2f7fd1; --prep-bg:#e3effb; --gym:#e1693a; --gym-bg:#fde8df;
-  --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
+  --estudio:#0f8fa8; --estudio-bg:#dcf2f7; --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#14181b; --card:#1d2327; --ink:#eceff1; --mute:#9aa5ad; --line:#2c353b;
     --acc:#2dd4bf; --acc-ink:#05211e; --shadow:none;
     --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#142a41; --gym-bg:#41231a;
-    --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#6aaaf0; --vida:#ee8fc4; --libre:#6fcf9a;
+    --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#6aaaf0; --vida:#ee8fc4; --estudio:#5cc8dd; --estudio-bg:#12303a; --libre:#6fcf9a;
   }
 }
 *{box-sizing:border-box}
@@ -46,6 +46,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .min-et{position:absolute;top:-19px;transform:translateX(-50%);font-size:.6875rem;font-weight:700;color:#d93025;line-height:1}
 .small{font-size:.8125rem;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sugs{margin-top:10px;display:grid;gap:6px}.sug{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ventana-bg);border-radius:10px;padding:6px 10px;font-size:.8125rem}.sug .btn{padding:4px 10px;font-size:.8125rem;white-space:nowrap}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:.875rem}
 .chip.ok{background:var(--libre-bg);border-color:var(--libre)}
 .block{display:grid;grid-template-columns:58px 1fr 28px;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--c);background:var(--cbg);text-align:left;width:100%;border-top:0;border-right:0;border-bottom:0}
@@ -96,7 +97,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .tag{display:inline-block;font-size:.6875rem;font-weight:700;background:var(--acc);color:var(--acc-ink);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
 .t-clase{--c:var(--clase);--cbg:var(--clase-bg)} .t-filo{--c:var(--filo);--cbg:var(--filo-bg)}
 .t-prep{--c:var(--prep);--cbg:var(--prep-bg)} .t-gym{--c:var(--gym);--cbg:var(--gym-bg)}
-.t-vida{--c:var(--vida);--cbg:var(--vida-bg)} .t-ventana{--c:var(--ventana);--cbg:var(--ventana-bg)}
+.t-vida{--c:var(--vida);--cbg:var(--vida-bg)} .t-estudio{--c:var(--estudio);--cbg:var(--estudio-bg)} .t-ventana{--c:var(--ventana);--cbg:var(--ventana-bg)}
 .empty{text-align:center;color:var(--mute);padding:28px 8px}
 .fab{position:fixed;right:max(16px,calc(50% - 324px));bottom:max(16px,env(safe-area-inset-bottom));background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;height:52px;padding:0 20px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .day-h{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 6px}
@@ -173,7 +174,7 @@ body.ancha{max-width:1500px}
 const DIAS_K=['dom','lun','mar','mie','jue','vie','sab'];
 const DIAS_N=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const TIPOS={clase:'Clase',ventana:'Hueco',filo:'Filosofía',prep:'Preparación',gym:'Gimnasio',vida:'Vida'};
+const TIPOS={clase:'Clase',ventana:'Hueco',filo:'Filosofía',prep:'Preparación',gym:'Gimnasio',vida:'Vida',estudio:'Práctica'};
 const $=(s,r=document)=>r.querySelector(s);
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
@@ -198,12 +199,14 @@ function el(tag,attrs={},...kids){
 }
 // Windows no dibuja las banderas emoji (muestra "ES"): se sustituyen por imágenes propias.
 const BANDERAS={
+  '🇷🇺':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 6"><rect width="9" height="6" fill="#fff"/><rect y="2" width="9" height="2" fill="#0039a6"/><rect y="4" width="9" height="2" fill="#d52b1e"/></svg>',
+  '🇩🇪':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 3"><rect width="5" height="3" fill="#ffce00"/><rect width="5" height="2" fill="#d00"/><rect width="5" height="1" fill="#000"/></svg>',
   '🇪🇸':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 6 4"><rect width="6" height="4" fill="#c60b1e"/><rect y="1" width="6" height="2" fill="#ffc400"/></svg>',
   '🇬🇧':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><rect width="60" height="40" fill="#012169"/><path d="M0 0L60 40M60 0L0 40" stroke="#fff" stroke-width="8"/><path d="M0 0L60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0V40M0 20H60" stroke="#fff" stroke-width="13"/><path d="M30 0V40M0 20H60" stroke="#c8102e" stroke-width="8"/></svg>',
   '🇺🇸':'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19 10"><rect width="19" height="10" fill="#fff"/><path d="M0 .5H19M0 2.5H19M0 4.5H19M0 6.5H19M0 8.5H19" stroke="#b22234" stroke-width="1"/><rect width="8" height="5.5" fill="#3c3b6e"/></svg>'
 };
 function conBanderas(t){
-  return t.split(/(🇪🇸|🇬🇧|🇺🇸)/).filter(x=>x!=='').map(p=>{
+  return t.split(/(🇪🇸|🇬🇧|🇺🇸|🇷🇺|🇩🇪)/).filter(x=>x!=='').map(p=>{
     const s=BANDERAS[p];if(!s)return document.createTextNode(p);
     const im=document.createElement('img');im.src='data:image/svg+xml;utf8,'+encodeURIComponent(s);
     im.alt='';im.className='bandera';return im;
@@ -347,6 +350,31 @@ function resumenSemana(ref){
   return{plan,hechos,lun:iso(lun)};
 }
 
+// Sesiones de ruso, alemán y violín: cuentan los bloques con «tarea» de la semana; hechas = marcadas.
+function sesionesSemana(ref){
+  const lun=lunesDe(ref),res={};
+  for(const t of agenda.tareas_flexibles||[])res[t.id]={hechas:0,plan:0,dias:new Set()};
+  for(let k=0;k<7;k++){
+    const f=addDias(lun,k),i=iso(f);
+    for(const b of bloquesDe(f)){
+      if(!b.tarea||!res[b.tarea]||b.cancelado||b.trasladado)continue;
+      const r=res[b.tarea];r.plan++;r.dias.add(i);if(esHecho(i,b.id))r.hechas++;
+    }
+  }
+  return res;
+}
+const TAREA_EMOJI={ruso:'🇷🇺',aleman:'🇩🇪',violin:'🎻'};
+// Sugerencia: la próxima sesión que falta para llegar a la meta, en el primer hueco útil de lo que queda de semana.
+function sugerenciaTarea(t,ref,r,reservados){
+  if(r.plan>=t.veces_semana)return null;
+  const lun=lunesDe(ref),hoy=iso(new Date());
+  for(let k=0;k<7;k++){
+    const fi=iso(addDias(lun,k));if(fi<hoy||r.dias.has(fi))continue;
+    const libres=horasLibres(fi,t.minutos).filter(x=>x>=540&&x<=1260-t.minutos&&!(reservados[fi]||[]).some(([a,z])=>x<z&&x+t.minutos>a));
+    if(libres.length){const x=libres.find(v=>v>=1020)??libres[0];(reservados[fi]=reservados[fi]||[]).push([x,x+t.minutos+15]);return{fi,ini:x,fin:x+t.minutos}}
+  }
+  return null;
+}
 function tarjetaMeta(ref){
   const m=agenda.metas.filosofia,r=resumenSemana(ref),meta=m.semana_horas*60,min=m.minimo_semana_horas*60;
   const pct=x=>Math.min(100,x/meta*100);
@@ -358,15 +386,17 @@ function tarjetaMeta(ref){
       el('u',{style:`left:${pct(min)}%`,title:'Mínimo'}),el('span',{class:'min-et',style:`left:${pct(min)}%`},'mín.')),
     el('div',{class:'small'},`Planificadas ${fmtH(r.plan)} h · mínimo ${m.minimo_semana_horas} h`+(r.plan<min?' · ¡te faltan horas para el mínimo!':''))
   );
-  const chips=el('div',{class:'chips'});
-  const sem=flex[r.lun]||{};
+  const chips=el('div',{class:'chips'}),ses=sesionesSemana(ref),sug=el('div',{class:'sugs'}),reservados={};
   for(const t of agenda.tareas_flexibles||[]){
-    const n=sem[t.id]||0,ok=n>=t.veces_semana;
-    chips.append(el('button',{class:'chip'+(ok?' ok':''),'aria-label':`${t.titulo}: ${n} de ${t.veces_semana} veces. Pulsa para sumar`,
-      onclick:()=>registrar({t:'flex',sem:r.lun,id:t.id,n:(n>=t.veces_semana?0:n+1)})},
-      `${t.titulo} ${n}/${t.veces_semana}`));
+    const q=ses[t.id],ok=q.hechas>=t.veces_semana,pend=q.plan-q.hechas;
+    chips.append(el('span',{class:'chip'+(ok?' ok':''),'aria-label':`${t.titulo}: ${q.hechas} de ${t.veces_semana} sesiones hechas${pend>0?`, ${pend} planificadas`:''}`},
+      `${TAREA_EMOJI[t.id]||''} ${t.titulo} ${q.hechas}/${t.veces_semana}`+(pend>0?` · +${pend}`:'')));
+    const g=sugerenciaTarea(t,ref,q,reservados);
+    if(g){const f=fromIso(g.fi);
+      sug.append(el('div',{class:'sug'},el('span',{},`💡 Te falta${t.veces_semana-q.plan>1?'n '+(t.veces_semana-q.plan)+' sesiones':' 1 sesión'} de ${t.titulo.toLowerCase()}: ¿el ${DIAS_N[f.getDay()]} ${f.getDate()}, ${hm(g.ini)}–${hm(g.fin)}?`),
+        el('button',{class:'btn',onclick:()=>registrar({t:'anadir',i:g.fi,b:{id:`n-${Date.now()}`,inicio:hm(g.ini),fin:hm(g.fin),tipo:'estudio',titulo:`${TAREA_EMOJI[t.id]||''} ${t.titulo}`,tarea:t.id}})},'Agendar')));}
   }
-  nodo.append(chips);return nodo;
+  nodo.append(chips);if(sug.children.length)nodo.append(sug);return nodo;
 }
 
 // Hueco de una hora o más: casilla completa como las demás actividades.
@@ -640,11 +670,13 @@ $('#btnAnadir').addEventListener('click',()=>{
   const f=fechaDeVista(),i=iso(f);
   const tit=el('input',{type:'text',placeholder:'Ej.: Reunión urgente'}),tipo=el('select',{},...Object.entries(TIPOS).map(([k,v])=>el('option',{value:k},v)));
   const ini=el('input',{type:'time',value:'12:00'}),fin=el('input',{type:'time',value:'13:00'});
+  const cuenta=el('select',{},el('option',{value:''},'Ninguna'),...(agenda?.tareas_flexibles||[]).map(t=>el('option',{value:t.id},t.titulo)));
+  cuenta.addEventListener('change',()=>{const t=(agenda.tareas_flexibles||[]).find(x=>x.id===cuenta.value);if(t){tipo.value='estudio';if(!tit.value.trim())tit.value=`${TAREA_EMOJI[t.id]||''} ${t.titulo}`;fin.value=hm(aMin(ini.value)+t.minutos)}});
   box.append(el('h2',{},'Añadir bloque'),el('div',{class:'small'},`Para ${DIAS_N[f.getDay()]} ${f.getDate()}`),
-    el('label',{},'Título'),tit,el('label',{},'Tipo'),tipo,el('label',{},'Horario'),el('div',{class:'row'},ini,fin),
+    el('label',{},'Título'),tit,el('label',{},'Tipo'),tipo,el('label',{},'Cuenta para la meta de'),cuenta,el('label',{},'Horario'),el('div',{class:'row'},ini,fin),
     el('div',{class:'actions'},el('button',{class:'btn main',onclick:()=>{
       if(!tit.value.trim()||aMin(fin.value)<=aMin(ini.value)){tit.reportValidity();return}
-      registrar({t:'anadir',i,b:{id:`n-${Date.now()}`,inicio:ini.value,fin:fin.value,tipo:tipo.value,titulo:tit.value.trim()}});dlg.close()}},'Añadir'),
+      registrar({t:'anadir',i,b:{id:`n-${Date.now()}`,inicio:ini.value,fin:fin.value,tipo:tipo.value,titulo:tit.value.trim(),...(cuenta.value?{tarea:cuenta.value}:{})}});dlg.close()}},'Añadir'),
       el('button',{class:'btn',onclick:()=>dlg.close()},'Cancelar')));
   dlg.showModal();
 });
