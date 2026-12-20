@@ -389,14 +389,15 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   if(b.tipo==='ventana')return tarjetaHueco(b.inicio,b.fin,enCurso,pasado,()=>abrirBloque(b,i));
   const estadoCls=b.cancelado?' cancelada':b.trasladado?' trasladada':'';
   const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
-  const detalle=b.cancelado?'Cancelada':b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:(TIPOS[b.tipo]||b.tipo);
+  const detalle=b.cancelado?'Cancelada':b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
+  const textoD=estadoCls?detalle:(b.nota||'');
   return el('button',{class:`block t-${b.tipo}${estadoCls}${h?' hecho':''}${enCurso&&!estadoCls?' ahora':''}${pasado?' pasado':''}`,
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${b.cancelado?', cancelada':b.trasladado?', movida':''}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},b.inicio),b.fin),
     el('div',{},
       el('div',{class:'n'},icono+b.titulo,enCurso&&!estadoCls?el('span',{class:'tag'},'Ahora'):null,b.movido?el('span',{class:'tag'},'Movido'):null,
         b.movidoDe?el('span',{class:'tag'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo?el('span',{class:'tag'},'Nuevo'):null),
-      el('div',{class:'d'},detalle,b.nota&&!estadoCls?` · ${b.nota}`:'')),
+      textoD?el('div',{class:'d'},textoD):null),
     el('div',{class:'ck','aria-hidden':'true'},estadoCls?'':(h?'✓':'')));
 }
 
@@ -579,7 +580,7 @@ function sugerir(b,i){
 function abrirBloque(b,i){
   const dlg=$('#dlgBloque'),box=$('#bloqueForm');box.replaceChildren();
   const h=esHecho(i,b.id),cerrar=el('button',{class:'btn',onclick:()=>dlg.close()},'Cerrar');
-  const info=el('div',{class:'small'},`${TIPOS[b.tipo]||b.tipo} · ${b.inicio}-${b.fin}`+(b.nota?` · ${b.nota}`:''));
+  const info=el('div',{class:'small'},`${b.inicio}-${b.fin}`+(b.nota?` · ${b.nota}`:''));
   if(b.tipo==='ventana'){
     box.append(el('h2',{},'🕳️ Hueco'),info,el('div',{class:'actions'},
       el('button',{class:'btn warn',onclick:()=>{registrar(b.nuevo?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar hoy'),cerrar));
