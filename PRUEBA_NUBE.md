@@ -11,6 +11,6 @@ Fecha de la prueba: 2026-12-20. Sin datos personales ni de alumnos.
 | Google Calendar | Conectado (lectura verificada) |
 | Google Drive | Conectado (lectura verificada) |
 | Google Sheets / Docs / Slides | Herramientas disponibles; no verificadas (sin ID de hoja que probar) |
-| Subida a la rama de prueba | RECHAZADA (403): Claude no tiene acceso de escritura a GitHub para este repositorio |
+| Subida a la rama de prueba | Rechazada (403) al principio; tras instalar la app de Claude en GitHub, subida correcta |
 
 Conclusión: en la nube solo veo el código público. Para sustituir al asistente faltan los datos y reglas privados.
