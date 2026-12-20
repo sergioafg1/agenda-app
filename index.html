@@ -14,14 +14,14 @@
   --acc:#0f766e; --acc-ink:#ffffff; --shadow:0 1px 2px rgba(0,0,0,.06);
   --clase:#f4c430; --clase-bg:#fff6d6; --filo:#6d4fc2; --filo-bg:#ece6fb;
   --prep:#2f7fd1; --prep-bg:#e3effb; --gym:#e1693a; --gym-bg:#fde8df;
-  --vida:#3f9b6a; --vida-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
+  --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#14181b; --card:#1d2327; --ink:#eceff1; --mute:#9aa5ad; --line:#2c353b;
     --acc:#2dd4bf; --acc-ink:#05211e; --shadow:none;
     --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#142a41; --gym-bg:#41231a;
-    --vida-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#6aaaf0; --vida:#6fcf9a;
+    --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#6aaaf0; --vida:#ee8fc4; --libre:#6fcf9a;
   }
 }
 *{box-sizing:border-box}
@@ -45,7 +45,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .small{font-size:.8125rem;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:.875rem}
-.chip.ok{background:var(--vida-bg);border-color:var(--vida)}
+.chip.ok{background:var(--libre-bg);border-color:var(--libre)}
 .block{display:grid;grid-template-columns:58px 1fr 28px;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--c);background:var(--cbg);text-align:left;width:100%;border-top:0;border-right:0;border-bottom:0}
 .block .t{font-variant-numeric:tabular-nums;font-size:.875rem;color:var(--mute);line-height:1.25}
 .block .t b{display:block;color:var(--ink);font-size:.95rem}
@@ -66,7 +66,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .caja{width:100%;font:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:10px;box-sizing:border-box}
 .burbuja{max-width:85%;padding:9px 12px;border-radius:14px;margin:6px 0 2px;font-size:.9375rem}
 .burbuja.yo{margin-left:auto;background:var(--acc);color:var(--acc-ink);border-bottom-right-radius:4px}
-.burbuja.ellos{background:var(--vida-bg);border-bottom-left-radius:4px}
+.burbuja.ellos{background:var(--libre-bg);border-bottom-left-radius:4px}
 .burbuja.espera{background:var(--ventana-bg);color:var(--mute);border-bottom-left-radius:4px}
 .cuando{text-align:center;margin-bottom:8px}
 .rej-nav{display:flex;gap:6px;margin-bottom:8px}.rej-nav .btn{flex:1;padding:8px 6px}
@@ -83,8 +83,6 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .rej-b.cancelada,.rej-b.trasladada{opacity:.6;text-decoration:line-through}
 .rej-libre b{display:block}.rej-libre small{display:block;font-weight:500;font-size:.75rem}
 .rej-b,.rej-libre{display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:0;line-height:1.12}
-.rej-libre{position:absolute;left:1px;right:1px;background:var(--vida-bg);border-radius:6px;font-size:.6875rem;font-weight:600;color:var(--vida);display:grid;place-items:center;pointer-events:none;opacity:.8}
-.rej-libre.vent{opacity:1;border:2px solid var(--vida)}
 .rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 .block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
 .block.cancelada,.block.trasladada{opacity:.7}
@@ -133,13 +131,12 @@ body.ancha{max-width:1500px}
 .rej-b.trasladada{background:#fde3c4;border-left-color:#e8821a;text-decoration:line-through;opacity:.8}
 .rej-b.movida{background:#fde3c4;border-left-color:#e8821a}
 .rej-cols{margin-top:10px}
-.rej-b.t-vida{background:#cdebd6;border-left-color:#2f9e5b}
-.rej-libre{position:absolute;left:2px;right:2px;background:var(--vida-bg);border:1px dashed rgba(47,158,91,.35);border-radius:6px;font-size:.8125rem;font-weight:600;color:var(--vida);pointer-events:none;opacity:.8}
-.rej-libre.vent{opacity:1;border:2px solid var(--vida)}
+.rej-libre{position:absolute;left:2px;right:2px;background:var(--libre-bg);border:1px dashed var(--libre);border-radius:6px;font-size:.8125rem;font-weight:600;color:var(--libre);pointer-events:none;opacity:.75}
+.rej-libre.vent{opacity:1;border:2px solid var(--libre)}
 .rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 .rej-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.8125rem}
 .rej-leyenda .lg::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
-.l-amar::before{background:var(--clase-bg);border-left:4px solid var(--clase)!important}.l-roja::before{background:#f9d4d4}.l-nara::before{background:#fde3c4}.l-verd::before{background:var(--vida-bg)}.l-hueco::before{background:var(--vida-bg);border:2px solid var(--vida)!important}
+.l-amar::before{background:var(--clase-bg);border-left:4px solid var(--clase)!important}.l-roja::before{background:#f9d4d4}.l-nara::before{background:#fde3c4}.l-verd::before{background:var(--libre-bg);border:1px dashed var(--libre)!important}.l-rosa::before{background:var(--vida-bg);border-left:4px solid var(--vida)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
 </style>
 </head>
 <body>
@@ -543,7 +540,7 @@ function dibujarRejilla(main){
   }
   main.append(el('div',{class:'rej-wrap'},el('div',{class:'rej-in'},cab,cols)),
     el('div',{class:'rej-leyenda'},
-      el('span',{class:'lg l-amar'},'Clase habitual'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida'),el('span',{class:'lg l-verd'},'Libre (30 min o más)'),el('span',{class:'lg l-hueco'},'Hueco para mover clases')),
+      el('span',{class:'lg l-amar'},'Clase habitual'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida'),el('span',{class:'lg l-rosa'},'Familia y vida'),el('span',{class:'lg l-verd'},'Libre (30 min o más)'),el('span',{class:'lg l-hueco'},'Hueco para mover clases')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
 }
 
