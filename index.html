@@ -81,7 +81,8 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .rej-b{position:absolute;left:1px;right:1px;border:0;border-left:4px solid var(--c);background:var(--cbg);border-radius:6px;padding:2px 4px;font:inherit;font-size:.75rem;line-height:1.2;text-align:left;overflow:hidden;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .rej-b b{display:block;font-weight:700}.rej-b small{display:block;font-size:.6875rem;color:var(--mute)}
 .rej-b.cancelada,.rej-b.trasladada{opacity:.6;text-decoration:line-through}
-.rej-libre{position:absolute;left:1px;right:1px;background:var(--vida-bg);border-radius:6px;font-size:.6875rem;font-weight:600;color:var(--vida);display:grid;place-items:center;pointer-events:none;opacity:.8}
+.rej-libre b{display:block}.rej-libre small{display:block;font-weight:500}
+.rej-libre{text-align:center;line-height:1.25;position:absolute;left:1px;right:1px;background:var(--vida-bg);border-radius:6px;font-size:.6875rem;font-weight:600;color:var(--vida);display:grid;place-items:center;pointer-events:none;opacity:.8}
 .rej-libre.vent{opacity:1;border:2px solid var(--vida)}
 .rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 .block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
@@ -484,6 +485,12 @@ function libresDelDia(fecha){
   if(1380-cur>=30)res.push([cur,1380]);
   return res;
 }
+// Todo hueco dice «Hueco · duración» y, debajo, desde y hasta.
+function hueco(a,z,ventana,estilo){
+  const alto=(z-a)*(window.innerWidth>=900?1.35:0.85),d=durTxt(z-a),h=`${hm(a)}–${hm(z)}`;
+  return el('div',{class:'rej-libre'+(ventana?' vent':''),style:estilo,'aria-label':`Hueco de ${d}, de ${hm(a)} a ${hm(z)}${ventana?', para mover clases':''}`},
+    alto<40?el('span',{},`🕳️ Hueco ${d} · ${h}`):[el('b',{},`🕳️ Hueco · ${d}`),el('small',{},h)]);
+}
 function dibujarRejilla(main){
   const ancha=window.innerWidth>=900,ESC=ancha?1.35:0.85;
   const ahora=new Date(),lun=addDias(lunesDe(ahora),semOff*7),hoyI=iso(ahora),ahoraMin=ahora.getHours()*60+ahora.getMinutes();
@@ -494,7 +501,7 @@ function dibujarRejilla(main){
     el('button',{class:'btn',onclick:()=>{semOff--;render()}},'‹ Anterior'),
     el('button',{class:'btn',onclick:()=>{semOff=0;render()}},'Esta semana'),
     el('button',{class:'btn',onclick:()=>{semOff++;render()}},'Siguiente ›')));
-  const zonas=ancha?[['KGD',0],['MCU +1',1],['IDN +6',6]]:[['',0]];
+  const zonas=ancha?[['KGD',0],['MCU +1',1]]:[['',0]];
   const cab=el('div',{class:'rej-cab'});
   const cols=el('div',{class:'rej-cols'});
   const cuadro=`grid-template-columns:${zonas.map(()=>ancha?'52px':'30px').join(' ')} repeat(7,minmax(0,1fr))`;
@@ -511,7 +518,7 @@ function dibujarRejilla(main){
     cab.append(el('button',{class:esHoy?'hoy':'','aria-label':`Abrir ${DIAS_N[f.getDay()]} ${f.getDate()}`,onclick:()=>{vista=esHoy?'hoy':'dia:'+fi;render()}},
       ancha?DIAS_N[f.getDay()][0].toUpperCase()+DIAS_N[f.getDay()].slice(1):DIAS_N[f.getDay()].slice(0,3),el('b',{},String(f.getDate()))));
     const col=el('div',{class:'rej-dia'+(esHoy?' hoy':''),style:`height:${H}px;background-size:100% ${60*ESC}px`});
-    for(const[a,z]of libresDelDia(f))col.append(el('div',{class:'rej-libre',style:pos(a,z),'aria-label':`Libre ${hm(a)} a ${hm(z)}`},z-a>=60?'Libre · '+durTxt(z-a):''));
+    for(const[a,z]of libresDelDia(f))col.append(hueco(a,z,false,pos(a,z)));
     const lista=bloquesDe(f);
     const vis=lista.map(b=>({b,a:Math.max(aMin(b.inicio),480),z:Math.min(aMin(b.fin),1380)})).filter(x=>x.z>x.a&&x.b.tipo!=='ventana').sort((p,q)=>p.a-q.a||q.z-p.z);
     let grupo=[],fin=0;const cierra=()=>{const fins=[];for(const x of grupo){let c=fins.findIndex(e=>e<=x.a);if(c<0){c=fins.length;fins.push(0)}fins[c]=x.z;x.c=c}for(const x of grupo)x.n=fins.length;grupo=[]};
@@ -520,7 +527,7 @@ function dibujarRejilla(main){
     const lug=new Map(vis.map(x=>[x.b,x]));
     for(const b of lista){
       const a=Math.max(aMin(b.inicio),480),z=Math.min(aMin(b.fin),1380);if(z<=a)continue;
-      if(b.tipo==='ventana'){col.append(el('div',{class:'rej-libre vent',style:pos(a,z),'aria-label':`Hueco para mover clases ${b.inicio} a ${b.fin}`},z-a>=45?'🕳️ Hueco · '+durTxt(z-a):''));continue}
+      if(b.tipo==='ventana'){col.append(hueco(a,z,true,pos(a,z)));continue}
       const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
       const dur=z-a,corto=dur<40||(lug.get(b)&&lug.get(b).n>1);
       const est=b.cancelado?' cancelada':b.trasladado?' trasladada':b.movidoDe?' movida':'';
