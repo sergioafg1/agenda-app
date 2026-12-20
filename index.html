@@ -42,8 +42,8 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .barwrap{position:relative;margin:22px 0 8px}
 .bar{position:relative;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
 .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--filo);border-radius:6px}
-.barwrap u{position:absolute;top:-4px;height:18px;width:3px;margin-left:-1px;background:#d93025;border-radius:2px}
-.min-et{position:absolute;top:-19px;transform:translateX(-50%);font-size:.6875rem;font-weight:700;color:#d93025;line-height:1}
+.barwrap u{position:absolute;top:-8px;width:0;height:0;transform:translateX(-50%);border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid var(--acc)}
+.min-et{position:absolute;top:-21px;transform:translateX(-50%);font-size:.6875rem;font-weight:700;color:var(--acc);line-height:1}
 .small{font-size:.8125rem;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:.875rem}
@@ -378,7 +378,7 @@ function tarjetaMeta(ref){
   for(const t of agenda.tareas_flexibles||[]){
     const q=ses[t.id],ok=q.hechas>=t.veces_semana,pend=q.plan-q.hechas;
     chips.append(el('span',{class:'chip'+(ok?' ok':''),'aria-label':`${t.titulo}: ${q.hechas} de ${t.veces_semana} sesiones hechas${pend>0?`, ${pend} planificadas`:''}`},
-      `${TAREA_EMOJI[t.id]||''} ${t.titulo} ${q.hechas}/${t.veces_semana}`+(pend>0?` · +${pend}`:'')));
+      `${TAREA_EMOJI[t.id]||''} ${q.hechas}/${t.veces_semana}`+(pend>0?` · +${pend}`:'')));
   }
   nodo.append(chips);return nodo;
 }
