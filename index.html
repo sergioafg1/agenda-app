@@ -131,12 +131,12 @@ body.ancha{max-width:1500px}
 .rej-b.trasladada{background:#fde3c4;border-left-color:#e8821a;text-decoration:line-through;opacity:.8}
 .rej-b.movida{background:#fde3c4;border-left-color:#e8821a}
 .rej-cols{margin-top:10px}
-.rej-libre{position:absolute;left:2px;right:2px;background:var(--libre-bg);border:1px dashed var(--libre);border-radius:6px;font-size:.8125rem;font-weight:600;color:var(--libre);pointer-events:none;opacity:.75}
-.rej-libre.vent{opacity:1;border:2px solid var(--libre)}
+.rej-libre{position:absolute;left:2px;right:2px;background:var(--ventana-bg);border:1px dashed var(--ventana);border-radius:6px;font-size:.8125rem;font-weight:600;color:var(--mute);pointer-events:none;opacity:.85}
+.rej-libre.vent{opacity:1;background:var(--libre-bg);border:2px solid var(--libre);color:var(--libre)}
 .rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 .rej-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.8125rem}
 .rej-leyenda .lg::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
-.l-amar::before{background:var(--clase-bg);border-left:4px solid var(--clase)!important}.l-roja::before{background:#f9d4d4}.l-nara::before{background:#fde3c4}.l-verd::before{background:var(--libre-bg);border:1px dashed var(--libre)!important}.l-rosa::before{background:var(--vida-bg);border-left:4px solid var(--vida)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
+.l-amar::before{background:var(--clase-bg);border-left:4px solid var(--clase)!important}.l-roja::before{background:#f9d4d4}.l-nara::before{background:#fde3c4}.l-verd::before{background:var(--ventana-bg);border:1px dashed var(--ventana)!important}.l-rosa::before{background:var(--vida-bg);border-left:4px solid var(--vida)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
 </style>
 </head>
 <body>
@@ -540,7 +540,7 @@ function dibujarRejilla(main){
   }
   main.append(el('div',{class:'rej-wrap'},el('div',{class:'rej-in'},cab,cols)),
     el('div',{class:'rej-leyenda'},
-      el('span',{class:'lg l-amar'},'Clase habitual'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida'),el('span',{class:'lg l-rosa'},'Familia y vida'),el('span',{class:'lg l-verd'},'Libre (30 min o más)'),el('span',{class:'lg l-hueco'},'Hueco para mover clases')),
+      el('span',{class:'lg l-amar'},'Clase habitual'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida'),el('span',{class:'lg l-rosa'},'Familia y vida'),el('span',{class:'lg l-verd'},'Tiempo libre (30 min o más)'),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
 }
 
