@@ -82,7 +82,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .rej-b b{display:block;font-weight:700}.rej-b small{display:block;font-size:.6875rem;color:var(--mute)}
 .rej-b.cancelada,.rej-b.trasladada{opacity:.6;text-decoration:line-through}
 .rej-libre b{display:block}.rej-libre small{display:block;font-weight:500;font-size:.75rem}
-.rej-b,.rej-libre{display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:0;line-height:1.2}
+.rej-b,.rej-libre{display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:0;line-height:1.12}
 .rej-libre{position:absolute;left:1px;right:1px;background:var(--vida-bg);border-radius:6px;font-size:.6875rem;font-weight:600;color:var(--vida);display:grid;place-items:center;pointer-events:none;opacity:.8}
 .rej-libre.vent{opacity:1;border:2px solid var(--vida)}
 .rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
@@ -125,7 +125,7 @@ body.ancha{max-width:1500px}
 .rej-horas{position:relative}.rej-horas span{position:absolute;right:4px;font-size:.6875rem;color:var(--mute);transform:translateY(-50%);font-variant-numeric:tabular-nums}
 .rej-dia{position:relative;background-image:linear-gradient(var(--line) 1px,transparent 1px);border-radius:6px;overflow:hidden;background-color:var(--card)}
 .rej-dia.hoy{outline:2px solid var(--acc);outline-offset:-1px}
-.rej-b{position:absolute;left:2px;right:2px;border:0;border-left:5px solid var(--c);background:var(--cbg);border-radius:6px;padding:1px 6px;font:inherit;font-size:.8125rem;overflow:hidden;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.rej-b{position:absolute;left:2px;right:2px;border:0;border-left:5px solid var(--c);background:var(--cbg);border-radius:6px;padding:0 6px;font:inherit;font-size:.8125rem;overflow:hidden;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .rej-b b{display:block;font-weight:700;overflow-wrap:anywhere}
 .rej-b small{display:block;font-size:.75rem;color:var(--mute);overflow-wrap:anywhere}
 .rej-b small.nota{margin-top:1px;font-style:italic}
@@ -489,12 +489,12 @@ function libresDelDia(fecha){
 }
 // Todo hueco dice «Hueco · duración» y, debajo, desde y hasta.
 function hueco(a,z,ventana,estilo){
-  const alto=(z-a)*(window.innerWidth>=900?1.35:0.85),d=durTxt(z-a),h=`${hm(a)}–${hm(z)}`;
+  const alto=(z-a)*(window.innerWidth>=900?1.0:0.85),d=durTxt(z-a),h=`${hm(a)}–${hm(z)}`;
   return el('div',{class:'rej-libre'+(ventana?' vent':''),style:estilo,'aria-label':`Hueco de ${d}, de ${hm(a)} a ${hm(z)}${ventana?', para mover clases':''}`},
-    alto<40?el('span',{},`🕳️ Hueco ${d} · ${h}`):[el('b',{},`🕳️ Hueco · ${d}`),el('small',{},h)]);
+    alto<36?el('span',{},`🕳️ Hueco ${d} · ${h}`):[el('b',{},`🕳️ Hueco · ${d}`),el('small',{},h)]);
 }
 function dibujarRejilla(main){
-  const ancha=window.innerWidth>=900,ESC=ancha?1.35:0.85;
+  const ancha=window.innerWidth>=900,ESC=ancha?1.0:0.85;
   const ahora=new Date(),lun=addDias(lunesDe(ahora),semOff*7),hoyI=iso(ahora),ahoraMin=ahora.getHours()*60+ahora.getMinutes();
   $('#titulo').textContent=semOff===0?'📅 Semana completa':semOff>0?'📅 Próxima semana':'📅 Semana anterior';
   $('#subtitulo').textContent=`${lun.getDate()} ${MESES[lun.getMonth()]} – ${addDias(lun,6).getDate()} ${MESES[addDias(lun,6).getMonth()]}`;
@@ -514,7 +514,7 @@ function dibujarRejilla(main){
     for(let h=8;h<=23;h++)horas.append(el('span',{style:`top:${(h*60-480)*ESC}px`},ancha?String((h+off)%24).padStart(2,'0')+':00':String(h)));
     cols.append(horas);
   }
-  const pos=(a,z)=>`top:${(a-480)*ESC}px;height:${Math.max((z-a)*ESC-2,18)}px`;
+  const pos=(a,z)=>`top:${(a-480)*ESC}px;height:${Math.max((z-a)*ESC-1,18)}px`;
   for(let k=0;k<7;k++){
     const f=addDias(lun,k),fi=iso(f),esHoy=fi===hoyI;
     cab.append(el('button',{class:esHoy?'hoy':'','aria-label':`Abrir ${DIAS_N[f.getDay()]} ${f.getDate()}`,onclick:()=>{vista=esHoy?'hoy':'dia:'+fi;render()}},
@@ -531,7 +531,7 @@ function dibujarRejilla(main){
       const a=Math.max(aMin(b.inicio),480),z=Math.min(aMin(b.fin),1380);if(z<=a)continue;
       if(b.tipo==='ventana'){col.append(hueco(a,z,true,pos(a,z)));continue}
       const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
-      const dur=z-a,corto=dur<40||(lug.get(b)&&lug.get(b).n>1);
+      const dur=z-a,corto=dur*ESC<36||(lug.get(b)&&lug.get(b).n>1);
       const est=b.cancelado?' cancelada':b.trasladado?' trasladada':b.movidoDe?' movida':'';
       col.append(el('button',{class:`rej-b t-${b.tipo}${est}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
         el('b',{},ic+(corto?`${b.inicio} `:'')+b.titulo),
