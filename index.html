@@ -46,7 +46,6 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .min-et{position:absolute;top:-19px;transform:translateX(-50%);font-size:.6875rem;font-weight:700;color:#d93025;line-height:1}
 .small{font-size:.8125rem;color:var(--mute)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.sugs{margin-top:10px;display:grid;gap:6px}.sug{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ventana-bg);border-radius:10px;padding:6px 10px;font-size:.8125rem}.sug .btn{padding:4px 10px;font-size:.8125rem;white-space:nowrap}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:.875rem}
 .chip.ok{background:var(--libre-bg);border-color:var(--libre)}
 .block{display:grid;grid-template-columns:58px 1fr 28px;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--c);background:var(--cbg);text-align:left;width:100%;border-top:0;border-right:0;border-bottom:0}
@@ -364,17 +363,6 @@ function sesionesSemana(ref){
   return res;
 }
 const TAREA_EMOJI={ruso:'🇷🇺',aleman:'🇩🇪',violin:'🎻'};
-// Sugerencia: la próxima sesión que falta para llegar a la meta, en el primer hueco útil de lo que queda de semana.
-function sugerenciaTarea(t,ref,r,reservados){
-  if(r.plan>=t.veces_semana)return null;
-  const lun=lunesDe(ref),hoy=iso(new Date());
-  for(let k=0;k<7;k++){
-    const fi=iso(addDias(lun,k));if(fi<hoy||r.dias.has(fi))continue;
-    const libres=horasLibres(fi,t.minutos).filter(x=>x>=540&&x<=1260-t.minutos&&!(reservados[fi]||[]).some(([a,z])=>x<z&&x+t.minutos>a));
-    if(libres.length){const x=libres.find(v=>v>=1020)??libres[0];(reservados[fi]=reservados[fi]||[]).push([x,x+t.minutos+15]);return{fi,ini:x,fin:x+t.minutos}}
-  }
-  return null;
-}
 function tarjetaMeta(ref){
   const m=agenda.metas.filosofia,r=resumenSemana(ref),meta=m.semana_horas*60,min=m.minimo_semana_horas*60;
   const pct=x=>Math.min(100,x/meta*100);
@@ -386,17 +374,13 @@ function tarjetaMeta(ref){
       el('u',{style:`left:${pct(min)}%`,title:'Mínimo'}),el('span',{class:'min-et',style:`left:${pct(min)}%`},'mín.')),
     el('div',{class:'small'},`Planificadas ${fmtH(r.plan)} h · mínimo ${m.minimo_semana_horas} h`+(r.plan<min?' · ¡te faltan horas para el mínimo!':''))
   );
-  const chips=el('div',{class:'chips'}),ses=sesionesSemana(ref),sug=el('div',{class:'sugs'}),reservados={};
+  const chips=el('div',{class:'chips'}),ses=sesionesSemana(ref);
   for(const t of agenda.tareas_flexibles||[]){
     const q=ses[t.id],ok=q.hechas>=t.veces_semana,pend=q.plan-q.hechas;
     chips.append(el('span',{class:'chip'+(ok?' ok':''),'aria-label':`${t.titulo}: ${q.hechas} de ${t.veces_semana} sesiones hechas${pend>0?`, ${pend} planificadas`:''}`},
       `${TAREA_EMOJI[t.id]||''} ${t.titulo} ${q.hechas}/${t.veces_semana}`+(pend>0?` · +${pend}`:'')));
-    const g=sugerenciaTarea(t,ref,q,reservados);
-    if(g){const f=fromIso(g.fi);
-      sug.append(el('div',{class:'sug'},el('span',{},`💡 Te falta${t.veces_semana-q.plan>1?'n '+(t.veces_semana-q.plan)+' sesiones':' 1 sesión'} de ${t.titulo.toLowerCase()}: ¿el ${DIAS_N[f.getDay()]} ${f.getDate()}, ${hm(g.ini)}–${hm(g.fin)}?`),
-        el('button',{class:'btn',onclick:()=>registrar({t:'anadir',i:g.fi,b:{id:`n-${Date.now()}`,inicio:hm(g.ini),fin:hm(g.fin),tipo:'estudio',titulo:`${TAREA_EMOJI[t.id]||''} ${t.titulo}`,tarea:t.id}})},'Agendar')));}
   }
-  nodo.append(chips);if(sug.children.length)nodo.append(sug);return nodo;
+  nodo.append(chips);return nodo;
 }
 
 // Hueco de una hora o más: casilla completa como las demás actividades.
