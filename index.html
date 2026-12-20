@@ -145,6 +145,7 @@ body.ancha{max-width:1500px}
 .rej-b b{flex-shrink:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--l,99);overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
 .rej-b.chico{padding:1px 3px}
 .rej-b.angosto .hr{display:none}
+.rej-b.solo-icono b{font-size:.875rem;line-height:1}
 .rej-b.chico b{font-size:.6875rem;line-height:1.05}
 /* Solo teléfono (<900 px, igual que el corte del JS): rejilla más alta y ancha; el texto baja de línea sin partir palabras. */
 @media (max-width:899px){
@@ -521,12 +522,12 @@ function libresDelDia(fecha){
 }
 // Todo hueco dice «Hueco · duración» y, debajo, desde y hasta.
 function hueco(a,z,ventana,estilo){
-  const alto=(z-a)*(window.innerWidth>=900?1.0:1.15),d=durTxt(z-a),h=`${hm(a)}–${hm(z)}`;
+  const alto=(z-a)*(window.innerWidth>=900?1.2:1.3),d=durTxt(z-a),h=`${hm(a)}–${hm(z)}`;
   return el('div',{class:'rej-libre'+(ventana?' vent':''),style:estilo,'aria-label':`${z-a<=30?'Descanso':'Hueco'} de ${d}, de ${hm(a)} a ${hm(z)}${ventana?', para mover clases':''}`},
     z-a<=30?el('span',{class:'mini'+(z-a<15?' xs':'')},`☕ ${d}`):alto<36?el('span',{},`🕳️ Hueco ${d} · ${h}`):[el('b',{},`🕳️ Hueco · ${d.replace(/ /g,'\u00a0')}`),el('small',{},h)]);
 }
 function dibujarRejilla(main){
-  const ancha=window.innerWidth>=900,ESC=ancha?1.0:1.15;
+  const ancha=window.innerWidth>=900,ESC=ancha?1.2:1.3;
   const ahora=new Date(),lun=addDias(lunesDe(ahora),semOff*7),hoyI=iso(ahora),ahoraMin=ahora.getHours()*60+ahora.getMinutes();
   $('#titulo').textContent=semOff===0?'📅 Semana completa':semOff>0?'📅 Próxima semana':'📅 Semana anterior';
   $('#subtitulo').textContent=`${lun.getDate()} ${MESES[lun.getMonth()]} – ${addDias(lun,6).getDate()} ${MESES[addDias(lun,6).getMonth()]}`;
@@ -578,10 +579,20 @@ function dibujarRejilla(main){
     el('div',{class:'rej-leyenda'},
       el('span',{class:'lg l-amar'},'Clase habitual'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida'),el('span',{class:'lg l-rosa'},'Familia y vida'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
-  // Ajuste real: cada bloque muestra tantas líneas de título como quepan (se mide ya dibujado, así cuentan emojis y fuentes). Lo que sobra se recorta con «…».
-  main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-    const uso=()=>[...e.children].reduce((t,c)=>t+c.offsetHeight,0);
-    let l=12;e.style.setProperty('--l',l);while(l>1&&uso()>libre+0.5){l--;e.style.setProperty('--l',l)}});
+  // Ajuste real: se mide el bloque ya dibujado (emojis y fuentes incluidos). Primero se achica la letra (hasta 60 %) hasta que todo el texto cabe; solo si ni así cabe, se recorta con «…».
+  main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
+    const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),kids=[...e.children];
+    const uso=()=>kids.reduce((t,c)=>t+c.getBoundingClientRect().height,0);
+    const ancho=()=>kids.every(c=>c.scrollWidth<=c.clientWidth+1);
+    const zoom=f=>kids.forEach(c=>{c.style.zoom=f});
+    let f=1;e.style.setProperty('--l',99);zoom(f);
+    while(f>0.6&&(uso()>libre+0.5||!ancho())){f=Math.round((f-0.05)*100)/100;zoom(f)}
+    // Último recurso (bloque diminuto): solo el icono del título; el nombre completo queda en el tooltip y al tocar.
+    if(uso()>libre+0.5||!ancho()){const ic0=[...new Intl.Segmenter().segment(e.title||'')][0];
+      if(ic0&&!/^[\w¿¡]/.test(ic0.segment)){const b0=e.querySelector('b');b0.textContent=ic0.segment;zoom(1);e.classList.add('solo-icono')}}
+    let l=12;e.style.setProperty('--l',99);
+    if(uso()>libre+0.5){l=12;e.style.setProperty('--l',l);while(l>1&&uso()>libre+0.5){l--;e.style.setProperty('--l',l)}}
+  });
 }
 
 function fechaDeVista(){const a=new Date();return vista==='manana'?addDias(a,1):vista.startsWith('dia:')?fromIso(vista.slice(4)):a}
