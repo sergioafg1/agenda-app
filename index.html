@@ -141,6 +141,11 @@ body.ancha{max-width:1500px}
 .rej-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.8125rem}
 .rej-leyenda .lg::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
 .l-amar::before{background:var(--clase-bg);border-left:4px solid var(--clase)!important}.l-roja::before{background:#f9d4d4}.l-nara::before{background:#fde3c4}.l-verd::before{background:var(--ventana-bg);border:1px dashed var(--ventana)!important}.l-rosa::before{background:var(--vida-bg);border-left:4px solid var(--vida)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
+/* Rejilla: el título nunca se sale del bloque. --l = líneas que caben (lo calcula el JS); bloques cortos o estrechos usan letra menor y guiones. */
+.rej-b b{flex-shrink:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--l,99);overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
+.rej-b.chico{padding:1px 3px}
+.rej-b.angosto .hr{display:none}
+.rej-b.chico b{font-size:.6875rem;line-height:1.05}
 /* Solo teléfono (<900 px, igual que el corte del JS): rejilla más alta y ancha; el texto baja de línea sin partir palabras. */
 @media (max-width:899px){
 .rej-in{min-width:600px}
@@ -560,8 +565,9 @@ function dibujarRejilla(main){
       const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
       const dur=z-a,corto=dur*ESC<36||(lug.get(b)&&lug.get(b).n>1);
       const est=b.cancelado?' cancelada':b.trasladado?' trasladada':b.movidoDe?' movida':'';
-      col.append(el('button',{class:`rej-b t-${b.tipo}${est}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
-        el('b',{},ic+(corto?`${b.inicio} `:'')+b.titulo),
+      const chico=corto||(lug.get(b)&&lug.get(b).n>1);
+      col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
+        el('b',{},ic,corto?el('span',{class:'hr'},`${b.inicio} `):null,b.titulo),
         corto?null:el('small',{},`${b.inicio}–${b.fin}`),
         (ancha&&dur>=75&&b.nota)?el('small',{class:'nota'},b.nota):null));
     }
@@ -572,6 +578,10 @@ function dibujarRejilla(main){
     el('div',{class:'rej-leyenda'},
       el('span',{class:'lg l-amar'},'Clase habitual'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida'),el('span',{class:'lg l-rosa'},'Familia y vida'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
+  // Ajuste real: cada bloque muestra tantas líneas de título como quepan (se mide ya dibujado, así cuentan emojis y fuentes). Lo que sobra se recorta con «…».
+  main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    const uso=()=>[...e.children].reduce((t,c)=>t+c.offsetHeight,0);
+    let l=12;e.style.setProperty('--l',l);while(l>1&&uso()>libre+0.5){l--;e.style.setProperty('--l',l)}});
 }
 
 function fechaDeVista(){const a=new Date();return vista==='manana'?addDias(a,1):vista.startsWith('dia:')?fromIso(vista.slice(4)):a}
