@@ -373,6 +373,10 @@ function trasAcuerdo(desde,i){const t=Date.parse(desde||'');return !Number.isNaN
 // Tachados (regla de Sergio, 2026-12-21): lo cancelado o movido no se dibuja, salvo HOY y si el cambio llegó después de acordar la agenda de hoy.
 // Excepción (2026-12-21): una cancelación que el asistente marca con `cancelar_nota` se ve cualquier día, en rojo, sin tachar y con su nota.
 function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;if(b.cancelado&&b.cancNota)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
+// Hueco para mover clases usado (regla del 2026-12-21): si esa semana algo ocupa parte de un «Hueco para mover clases»,
+// el hueco deja de dibujarse en verde y lo que queda libre sale como hueco normal (gris). La plantilla no cambia: la semana
+// siguiente vuelve a verse verde. Las sugerencias para mover clases (horasLibres, sugerencia) siguen dándole prioridad.
+function sinVentanasUsadas(lista){const act=lista.filter(x=>x.tipo!=='ventana'&&!x.cancelado&&!x.trasladado);return lista.filter(v=>v.tipo!=='ventana'||!act.some(x=>aMin(x.inicio)<aMin(v.fin)&&aMin(x.fin)>aMin(v.inicio)))}
 const esHecho=(i,id)=>(hecho[i]||[]).includes(id);
 function alternarHecho(i,id){registrar({t:'hecho',i,id,v:!esHecho(i,id)})}
 
@@ -466,7 +470,7 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
 function listaDia(fecha,destino){
   const i=iso(fecha),hoy=iso(new Date())===i,now=new Date(),ahoraMin=now.getHours()*60+now.getMinutes();
   // Lo cancelado o movido solo se ve tachado hoy y tras el acuerdo del día (seVe); si no, su hora queda libre o con lo que la ocupe.
-  const bloques=bloquesDe(fecha).filter(b=>seVe(b,iso(fecha)));
+  const bloques=sinVentanasUsadas(bloquesDe(fecha)).filter(b=>seVe(b,iso(fecha)));
   if(!bloques.length){destino.append(el('div',{class:'empty'},'Nada planificado este día.'));return}
   // Huecos libres entre las 8:00 y las 23:00 (de 10 min o más), además de los bloques de tipo hueco.
   const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -544,7 +548,7 @@ function pendientesRespaldo(){
 // Rejilla: toda la semana de un vistazo, como la planilla (horas a la izquierda, un día por columna).
 let semOff=0;
 function libresDelDia(fecha){
-  const oc=bloquesDe(fecha).filter(x=>!x.cancelado&&!x.trasladado).map(x=>[aMin(x.inicio),aMin(x.fin)]).sort((p,q)=>p[0]-q[0]);
+  const oc=sinVentanasUsadas(bloquesDe(fecha)).filter(x=>!x.cancelado&&!x.trasladado).map(x=>[aMin(x.inicio),aMin(x.fin)]).sort((p,q)=>p[0]-q[0]);
   const res=[];let cur=480;
   for(const[a,z]of oc){if(a-cur>=10&&cur<1380)res.push([cur,Math.min(a,1380)]);cur=Math.max(cur,z)}
   if(1380-cur>=10)res.push([cur,1380]);
@@ -584,7 +588,7 @@ function dibujarRejilla(main){
       ancha?DIAS_N[f.getDay()][0].toUpperCase()+DIAS_N[f.getDay()].slice(1):DIAS_N[f.getDay()].slice(0,3),el('b',{},String(f.getDate()))));
     const col=el('div',{class:'rej-dia'+(esHoy?' hoy':''),style:`height:${H}px;background-size:100% ${60*ESC}px`});
     for(const[a,z]of libresDelDia(f))col.append(hueco(a,z,false,`top:${(a-480)*ESC}px;height:${Math.max((z-a)*ESC-1,10)}px`));
-    const lista=bloquesDe(f).filter(b=>seVe(b,fi));
+    const lista=sinVentanasUsadas(bloquesDe(f)).filter(b=>seVe(b,fi));
     const vis=lista.map(b=>({b,a:Math.max(aMin(b.inicio),480),z:Math.min(aMin(b.fin),1380)})).filter(x=>x.z>x.a&&x.b.tipo!=='ventana').sort((p,q)=>p.a-q.a||q.z-p.z);
     let grupo=[],fin=0;const cierra=()=>{const fins=[];for(const x of grupo){let c=fins.findIndex(e=>e<=x.a);if(c<0){c=fins.length;fins.push(0)}fins[c]=x.z;x.c=c}for(const x of grupo)x.n=fins.length;grupo=[]};
     for(const x of vis){if(grupo.length&&x.a>=fin)cierra();grupo.push(x);fin=grupo.length===1?x.z:Math.max(fin,x.z)}
