@@ -13,17 +13,17 @@
   --bg:#f6f5f1; --card:#ffffff; --ink:#1d2327; --mute:#68727a; --line:#e4e2db;
   --acc:#0f766e; --acc-ink:#ffffff; --shadow:0 1px 2px rgba(0,0,0,.06);
   --clase:#f4c430; --clase-bg:#fff6d6; --filo:#6d4fc2; --filo-bg:#ece6fb;
-  --prep:#2f7fd1; --prep-bg:#e3effb; --gym:#7cb305; --gym-bg:#eef7d6;
-  --estudio:#0f8fa8; --estudio-bg:#dcf2f7; --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
+  --prep:#0f8fa8; --prep-bg:#dcf2f7; --gym:#7cb305; --gym-bg:#eef7d6;
+  --estudio:#2f7fd1; --estudio-bg:#e3effb; --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
   --cancel:#d33; --cancel-bg:#f9d4d4; --cancel-ink:#7a1f1f; --mov:#e8821a; --mov-bg:#fde3c4; --mov-ink:var(--ink);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#14181b; --card:#1d2327; --ink:#eceff1; --mute:#9aa5ad; --line:#2c353b;
     --acc:#2dd4bf; --acc-ink:#05211e; --shadow:none;
-    --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#142a41; --gym:#a3d94a; --gym-bg:#26330f;
+    --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#12303a; --gym:#a3d94a; --gym-bg:#26330f;
     --cancel:#f07070; --cancel-bg:#4a1d1d; --cancel-ink:#f3b4b4; --mov:#f0a050; --mov-bg:#45290f;
-    --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#6aaaf0; --vida:#ee8fc4; --estudio:#5cc8dd; --estudio-bg:#12303a; --libre:#6fcf9a;
+    --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#5cc8dd; --vida:#ee8fc4; --estudio:#6aaaf0; --estudio-bg:#142a41; --libre:#6fcf9a;
   }
 }
 *{box-sizing:border-box}
@@ -93,6 +93,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.sinck{grid-template-columns:58px 1fr}
 .block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
 .block.cancelada,.block.trasladada{opacity:.7}
+.block.movida{--c:var(--mov);--cbg:var(--mov-bg)}
 .block.cancelada .n,.block.trasladada .n{text-decoration:line-through}
 .mover-sug{background:var(--ventana-bg);border-radius:12px;padding:10px 12px;font-size:.875rem;margin:8px 0}
 .hueco{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px dashed var(--ventana);margin:6px 0;padding:2px 12px;color:var(--mute);font:inherit;font-size:.8125rem;font-variant-numeric:tabular-nums}
@@ -139,6 +140,7 @@ body.ancha{max-width:1500px}
 .rej-b.cancelada{background:var(--cancel-bg);border-left-color:var(--cancel);text-decoration:line-through;color:var(--cancel-ink)}
 .rej-b.trasladada{background:var(--mov-bg);border-left-color:var(--mov);text-decoration:line-through;opacity:.8}
 .rej-b.movida{background:var(--mov-bg);border-left-color:var(--mov)}
+.rej-b.trasladada:not(.t-clase){background:var(--cbg);border-left-color:var(--c)}
 .rej-cols{margin-top:10px}
 .rej-libre{position:absolute;left:2px;right:2px;background:var(--ventana-bg);border:1px dashed var(--ventana);border-radius:6px;font-size:.8125rem;font-weight:600;color:var(--mute);pointer-events:none;opacity:.85}
 .rej-libre.vent{opacity:1;background:var(--libre-bg);border:2px solid var(--libre);color:var(--libre)}
@@ -196,7 +198,7 @@ const DIAS_K=['dom','lun','mar','mie','jue','vie','sab'];
 const DIAS_N=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const TIPOS={clase:'Clase',ventana:'Hueco para mover clases',filo:'Filosofía',prep:'Preparación',gym:'Deporte (gimnasio, tenis)',vida:'Familia y vida',estudio:'Práctica (ruso, alemán, violín)'};
-// Un color por tipo (CSS .t-<tipo>): clase amarillo, filo morado, prep azul, gym verde lima, estudio turquesa, vida rosa, ventana verde. Naranja = movida, rojo = cancelada.
+// Un color por tipo (CSS .t-<tipo>): clase amarillo, filo morado, prep turquesa, gym verde lima, estudio azul, vida rosa, ventana verde. Naranja = clase excepcional: movida o solo de esta semana (solo clases), rojo = cancelada.
 const LEYENDA={clase:'Clase',filo:'Filosofía',prep:'Preparación',gym:'Deporte',estudio:'Práctica',vida:'Familia y vida'};
 const $=(s,r=document)=>r.querySelector(s);
 const store={
@@ -444,7 +446,8 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
   const detalle=b.cancelado?'Cancelada':b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
   const textoD=estadoCls?detalle:(b.nota||'');
-  return el('button',{class:`block t-${b.tipo}${estadoCls}${h?' hecho':''}${enCurso&&!estadoCls?' ahora':''}${pasado?' pasado':''}`,
+  const exc=!estadoCls&&b.tipo==='clase'&&(b.movidoDe||b.anadido)?' movida':'';
+  return el('button',{class:`block t-${b.tipo}${exc}${estadoCls}${h?' hecho':''}${enCurso&&!estadoCls?' ahora':''}${pasado?' pasado':''}`,
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${b.cancelado?', cancelada':b.trasladado?', movida':''}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},b.inicio),b.fin),
     el('div',{},
@@ -588,7 +591,7 @@ function dibujarRejilla(main){
       if(b.tipo==='ventana'){col.append(hueco(a,z,true,pos(a,z)));continue}
       const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
       const dur=z-a,corto=dur*ESC<36||(lug.get(b)&&lug.get(b).n>1);
-      const est=b.cancelado?' cancelada':b.trasladado?' trasladada':b.movidoDe?' movida':'';
+      const est=b.cancelado?' cancelada':b.trasladado?' trasladada':(b.tipo==='clase'&&(b.movidoDe||b.anadido))?' movida':'';
       const chico=corto||(lug.get(b)&&lug.get(b).n>1);
       col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
         el('b',{},ic,corto?el('span',{class:'hr'},`${b.inicio} `):null,b.titulo),
@@ -600,7 +603,7 @@ function dibujarRejilla(main){
   }
   main.append(el('div',{class:'rej-wrap'},el('div',{class:'rej-in'},cab,cols)),
     el('div',{class:'rej-leyenda'},
-      ...['clase','filo','prep','gym','estudio','vida'].map(t=>el('span',{class:`lg tipo t-${t}`},LEYENDA[t])),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-roja'},'Cancelada hoy'),el('span',{class:'lg l-nara'},'Movida')),
+      ...['clase','filo','prep','gym','estudio','vida'].map(t=>el('span',{class:`lg tipo t-${t}`},LEYENDA[t])),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-roja'},'Cancelada hoy'),el('span',{class:'lg l-nara'},'Clase excepcional (movida o solo esta semana)')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
   // Ajuste real: se mide el bloque ya dibujado (emojis y fuentes incluidos). Primero se achica la letra (hasta 60 %) hasta que todo el texto cabe; solo si ni así cabe, se recorta con «…».
   main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
