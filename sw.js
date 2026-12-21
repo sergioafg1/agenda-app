@@ -1,6 +1,6 @@
 // Service worker mínimo: guarda la app para abrirla sin conexión.
 // Los datos de la agenda NO pasan por aquí: la app los guarda en el dispositivo.
-const VERSION = 'agenda-v7';
+const VERSION = 'agenda-v8';
 const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (e) => {

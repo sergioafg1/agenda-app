@@ -12,18 +12,18 @@
 :root{
   --bg:#f6f5f1; --card:#ffffff; --ink:#1d2327; --mute:#68727a; --line:#e4e2db;
   --acc:#0f766e; --acc-ink:#ffffff; --shadow:0 1px 2px rgba(0,0,0,.06);
-  --clase:#f4c430; --clase-bg:#fff6d6; --filo:#6d4fc2; --filo-bg:#ece6fb;
-  --prep:#0f8fa8; --prep-bg:#dcf2f7; --gym:#7cb305; --gym-bg:#eef7d6;
-  --estudio:#2f7fd1; --estudio-bg:#e3effb; --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
+  --clase:#f4c430; --clase-bg:#fff6d6; --filo:#8e44ad; --filo-bg:#f1e3f8;
+  --prep:#0f8fa8; --prep-bg:#dcf2f7; --gym:#7b4a2a; --gym-bg:#ede1d6;
+  --estudio:#1d4ed8; --estudio-bg:#dde6fb; --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
   --cancel:#d33; --cancel-bg:#f9d4d4; --cancel-ink:#7a1f1f; --mov:#e8821a; --mov-bg:#fde3c4; --mov-ink:var(--ink);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#14181b; --card:#1d2327; --ink:#eceff1; --mute:#9aa5ad; --line:#2c353b;
     --acc:#2dd4bf; --acc-ink:#05211e; --shadow:none;
-    --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#12303a; --gym:#a3d94a; --gym-bg:#26330f;
+    --clase-bg:#3a3211; --filo-bg:#33213f; --prep-bg:#12303a; --gym:#a9805e; --gym-bg:#2e2419;
     --cancel:#f07070; --cancel-bg:#4a1d1d; --cancel-ink:#f3b4b4; --mov:#f0a050; --mov-bg:#45290f;
-    --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#5cc8dd; --vida:#ee8fc4; --estudio:#6aaaf0; --estudio-bg:#142a41; --libre:#6fcf9a;
+    --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#c58be0; --prep:#5cc8dd; --vida:#ee8fc4; --estudio:#82a4f8; --estudio-bg:#18254a; --libre:#6fcf9a;
   }
 }
 *{box-sizing:border-box}
@@ -198,7 +198,7 @@ const DIAS_K=['dom','lun','mar','mie','jue','vie','sab'];
 const DIAS_N=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const TIPOS={clase:'Clase',ventana:'Hueco para mover clases',filo:'Filosofía',prep:'Preparación',gym:'Deporte (gimnasio, tenis)',vida:'Familia y vida',estudio:'Práctica (ruso, alemán, violín)'};
-// Un color por tipo (CSS .t-<tipo>): clase amarillo, filo morado, prep turquesa, gym verde lima, estudio azul, vida rosa, ventana verde. Naranja = clase excepcional: movida o solo de esta semana (solo clases), rojo = cancelada.
+// Un color por tipo (CSS .t-<tipo>): clase amarillo, filo morado, prep turquesa, gym marrón, estudio azul, vida rosa, ventana verde. Naranja = clase excepcional: movida o solo de esta semana (solo clases), rojo = cancelada.
 const LEYENDA={clase:'Clase',filo:'Filosofía',prep:'Preparación',gym:'Deporte',estudio:'Práctica',vida:'Familia y vida'};
 const $=(s,r=document)=>r.querySelector(s);
 const store={
