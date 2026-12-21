@@ -15,14 +15,14 @@
   --clase:#f4c430; --clase-bg:#fff6d6; --filo:#8e44ad; --filo-bg:#f1e3f8;
   --prep:#0f8fa8; --prep-bg:#dcf2f7; --gym:#7b4a2a; --gym-bg:#ede1d6;
   --estudio:#1d4ed8; --estudio-bg:#dde6fb; --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
-  --cancel:#d33; --cancel-bg:#f9d4d4; --cancel-ink:#7a1f1f; --mov:#e8821a; --mov-bg:#fde3c4; --mov-ink:var(--ink);
+  --regla:#4b5563; --cancel:#d33; --cancel-bg:#f9d4d4; --cancel-ink:#7a1f1f; --mov:#e8821a; --mov-bg:#fde3c4; --mov-ink:var(--ink);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#14181b; --card:#1d2327; --ink:#eceff1; --mute:#9aa5ad; --line:#2c353b;
     --acc:#2dd4bf; --acc-ink:#05211e; --shadow:none;
     --clase-bg:#3a3211; --filo-bg:#33213f; --prep-bg:#12303a; --gym:#a9805e; --gym-bg:#2e2419;
-    --cancel:#f07070; --cancel-bg:#4a1d1d; --cancel-ink:#f3b4b4; --mov:#f0a050; --mov-bg:#45290f;
+    --regla:#c4ccd2; --cancel:#f07070; --cancel-bg:#4a1d1d; --cancel-ink:#f3b4b4; --mov:#f0a050; --mov-bg:#45290f;
     --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#c58be0; --prep:#5cc8dd; --vida:#ee8fc4; --estudio:#82a4f8; --estudio-bg:#18254a; --libre:#6fcf9a;
   }
 }
@@ -108,8 +108,8 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .hueco.vent{border-left:3px solid var(--libre);color:var(--libre);font-weight:600}
 .empty{text-align:center;color:var(--mute);padding:28px 8px}
 .fab{position:fixed;right:max(16px,calc(50% - 324px));bottom:max(16px,env(safe-area-inset-bottom));background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;height:52px;padding:0 20px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-/* Pestaña Semana: cada día empieza con una banda oscura (en modo oscuro, clara) que no usa ningún color de categoría. */
-.day-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:28px 0 10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--ink);color:var(--bg);position:sticky;top:0;z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+/* Pestaña Semana: cada día empieza con una franja blanca (sin relleno de color) y una línea gruesa gris oscuro encima del nombre; en modo oscuro, línea gris clara. Ningún color de categoría. */
+.day-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:28px 0 10px;padding:10px 6px 8px 8px;background:var(--card);color:var(--ink);border-top:4px solid var(--regla);position:sticky;top:0;z-index:4;box-shadow:0 2px 4px rgba(0,0,0,.06)}
 .day-h:first-of-type{margin-top:14px}
 .day-h .dia{min-width:0;font-size:1.15rem;font-weight:800;letter-spacing:.01em}.day-h .dia small{font-weight:600;font-size:.875rem;opacity:.75;margin-left:6px}
 .day-h .hoy-tag{display:inline-block;margin-left:8px;font-size:.6875rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;border:1.5px solid currentColor;border-radius:999px;padding:1px 8px;vertical-align:2px}
