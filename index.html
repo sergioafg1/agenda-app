@@ -95,6 +95,8 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.cancelada,.block.trasladada{opacity:.7}
 .block.movida{--c:var(--mov);--cbg:var(--mov-bg)}
 .block.cancelada .n,.block.trasladada .n{text-decoration:line-through}
+.block.cancelada{--c:var(--cancel);--cbg:var(--cancel-bg)}
+.block.avisada{opacity:1}.block.avisada .n{text-decoration:none}
 .mover-sug{background:var(--ventana-bg);border-radius:12px;padding:10px 12px;font-size:.875rem;margin:8px 0}
 .hueco{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px dashed var(--ventana);margin:6px 0;padding:2px 12px;color:var(--mute);font:inherit;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .hueco.pasado{opacity:.6} .hueco.ahora{outline:2px solid var(--acc);border-radius:6px}
@@ -139,6 +141,7 @@ body.ancha{max-width:1500px}
 .rej-b small.nota{margin-top:1px;font-style:italic}
 .rej-b.cancelada{background:var(--cancel-bg);border-left-color:var(--cancel);text-decoration:line-through;color:var(--cancel-ink)}
 .rej-b.trasladada{background:var(--mov-bg);border-left-color:var(--mov);text-decoration:line-through;opacity:.8}
+.rej-b.avisada{text-decoration:none;opacity:1}
 .rej-b.movida{background:var(--mov-bg);border-left-color:var(--mov)}
 .rej-b.trasladada:not(.t-clase){background:var(--cbg);border-left-color:var(--c)}
 .rej-cols{margin-top:10px}
@@ -357,7 +360,7 @@ function bloquesDe(fecha){
     // «anadido»/«deApp»: de dónde viene el bloque (para poder quitarlo). «nuevo»/«movido»/«movidaTag»: solo las etiquetas, y solo si el cambio es posterior al acuerdo del día.
     if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>{const post=trasAcuerdo(b.desde,i);return{...b,anadido:true,deApp,nuevo:!b.movidoDe&&post,movidaTag:!!b.movidoDe&&post}}));
     if(fuente.mover)lista=lista.map(b=>{const m=fuente.mover[b.id];if(!m)return b;const{desde,...hora}=m;return{...b,...hora,movido:trasAcuerdo(desde,i)}});
-    if(fuente.cancelar?.length)lista=lista.map(b=>fuente.cancelar.includes(b.id)?{...b,cancelado:true,cancDesde:fuente.cancelar_desde?.[b.id]}:b);
+    if(fuente.cancelar?.length)lista=lista.map(b=>fuente.cancelar.includes(b.id)?{...b,cancelado:true,cancDesde:fuente.cancelar_desde?.[b.id],cancNota:fuente.cancelar_nota?.[b.id]}:b);
     if(fuente.trasladar)lista=lista.map(b=>fuente.trasladar[b.id]?{...b,trasladado:fuente.trasladar[b.id]}:b);
   }
   return lista.sort((a,b)=>aMin(a.inicio)-aMin(b.inicio));
@@ -368,7 +371,8 @@ function bloquesDe(fecha){
 function acordadoDe(i){const t=Date.parse(agenda?.acordado?.[i]||'');return Number.isNaN(t)?new Date(`${i}T10:00:00`).getTime():t}
 function trasAcuerdo(desde,i){const t=Date.parse(desde||'');return !Number.isNaN(t)&&t>acordadoDe(i)}
 // Tachados (regla de Sergio, 2026-12-21): lo cancelado o movido no se dibuja, salvo HOY y si el cambio llegó después de acordar la agenda de hoy.
-function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
+// Excepción (2026-12-21): una cancelación que el asistente marca con `cancelar_nota` se ve cualquier día, en rojo, sin tachar y con su nota.
+function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;if(b.cancelado&&b.cancNota)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
 const esHecho=(i,id)=>(hecho[i]||[]).includes(id);
 function alternarHecho(i,id){registrar({t:'hecho',i,id,v:!esHecho(i,id)})}
 
@@ -442,9 +446,9 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const pasado=esHoy&&ahoraMin>=fin;
   const h=esHecho(i,b.id)&&!b.cancelado&&!b.trasladado;
   if(b.tipo==='ventana')return tarjetaHueco(b.inicio,b.fin,enCurso,pasado,()=>abrirBloque(b,i),true);
-  const estadoCls=b.cancelado?' cancelada':b.trasladado?' trasladada':'';
+  const estadoCls=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':'';
   const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
-  const detalle=b.cancelado?'Cancelada':b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
+  const detalle=b.cancelado?'Cancelada'+(b.cancNota?` · ${b.cancNota}`:''):b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
   const textoD=estadoCls?detalle:(b.nota||'');
   const exc=!estadoCls&&b.tipo==='clase'&&(b.movidoDe||b.anadido)?' movida':'';
   return el('button',{class:`block t-${b.tipo}${exc}${estadoCls}${h?' hecho':''}${enCurso&&!estadoCls?' ahora':''}${pasado?' pasado':''}`,
@@ -591,12 +595,12 @@ function dibujarRejilla(main){
       if(b.tipo==='ventana'){col.append(hueco(a,z,true,pos(a,z)));continue}
       const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
       const dur=z-a,corto=dur*ESC<36||(lug.get(b)&&lug.get(b).n>1);
-      const est=b.cancelado?' cancelada':b.trasladado?' trasladada':(b.tipo==='clase'&&(b.movidoDe||b.anadido))?' movida':'';
+      const est=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':(b.tipo==='clase'&&(b.movidoDe||b.anadido))?' movida':'';
       const chico=corto||(lug.get(b)&&lug.get(b).n>1);
       col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
         el('b',{},ic,corto?el('span',{class:'hr'},`${b.inicio} `):null,b.titulo),
         corto?null:el('small',{},`${b.inicio}–${b.fin}`),
-        (ancha&&dur>=75&&b.nota)?el('small',{class:'nota'},b.nota):null));
+        (ancha&&dur>=75&&(b.cancNota||b.nota))?el('small',{class:'nota'},b.cancNota||b.nota):null));
     }
     if(esHoy&&ahoraMin>=480&&ahoraMin<1380)col.append(el('div',{class:'rej-ahora',style:`top:${(ahoraMin-480)*ESC}px`}));
     cols.append(col);
@@ -662,7 +666,7 @@ function abrirBloque(b,i){
   }
   if(b.cancelado||b.trasladado){
     box.append(el('h2',{},(b.cancelado?'❌ ':'↪️ ')+b.titulo),
-      el('div',{class:'small'},b.cancelado?'Cancelada':`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`),
+      el('div',{class:'small'},b.cancelado?'Cancelada'+(b.cancNota?` · ${b.cancNota}`:''):`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`),
       el('div',{class:'actions'},
         el('button',{class:'btn main',onclick:()=>{registrar({t:'restaurar',i,id:b.id});dlg.close()}},b.cancelado?'Quitar la cancelación':'Deshacer el movimiento'),
         cerrar));
