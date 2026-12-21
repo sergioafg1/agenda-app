@@ -258,10 +258,10 @@ function aplicar(e,op){
     case'quitar':{const c=cam();c.quitar=[...new Set([...(c.quitar||[]),op.id])];break}
     case'quitarNuevo':{const c=cam();c.anadir=(c.anadir||[]).filter(x=>x.id!==op.id);break}
     case'anadir':{const c=cam();c.anadir=[...(c.anadir||[]).filter(x=>x.id!==op.b.id),op.b];break}
-    case'cancelar':{const c=cam();c.cancelar=[...new Set([...(c.cancelar||[]),op.id])];break}
-    case'trasladar':{quitarTraslado(e,op.i,op.id);const c=cam();c.trasladar={...(c.trasladar||{}),[op.id]:{a:op.a,inicio:op.inicio,fin:op.fin}};
+    case'cancelar':{const c=cam();c.cancelar=[...new Set([...(c.cancelar||[]),op.id])];if(op.desde)c.cancelar_desde={...(c.cancelar_desde||{}),[op.id]:op.desde};break}
+    case'trasladar':{quitarTraslado(e,op.i,op.id);const c=cam();c.trasladar={...(c.trasladar||{}),[op.id]:{a:op.a,inicio:op.inicio,fin:op.fin,...(op.b?.desde?{desde:op.b.desde}:{})}};
       const d=(e.cambios[op.a]=e.cambios[op.a]||{});d.anadir=[...(d.anadir||[]).filter(x=>x.id!==op.b.id),op.b];break}
-    case'restaurar':{quitarTraslado(e,op.i,op.id);const c=cam();c.cancelar=(c.cancelar||[]).filter(x=>x!==op.id);if(c.mover)delete c.mover[op.id];break}
+    case'restaurar':{quitarTraslado(e,op.i,op.id);const c=cam();c.cancelar=(c.cancelar||[]).filter(x=>x!==op.id);if(c.cancelar_desde)delete c.cancelar_desde[op.id];if(c.mover)delete c.mover[op.id];break}
     case'mensaje':e.mensajes=[...(e.mensajes||[]).filter(m=>m.id!==op.id),{id:op.id,ts:op.ts,texto:op.texto}];break;
     case'vaciar':e.hecho={};e.flex={};e.cambios={};break;
   }
@@ -355,7 +355,7 @@ function bloquesDe(fecha){
     // «anadido»/«deApp»: de dónde viene el bloque (para poder quitarlo). «nuevo»/«movido»/«movidaTag»: solo las etiquetas, y solo si el cambio es posterior al acuerdo del día.
     if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>{const post=trasAcuerdo(b.desde,i);return{...b,anadido:true,deApp,nuevo:!b.movidoDe&&post,movidaTag:!!b.movidoDe&&post}}));
     if(fuente.mover)lista=lista.map(b=>{const m=fuente.mover[b.id];if(!m)return b;const{desde,...hora}=m;return{...b,...hora,movido:trasAcuerdo(desde,i)}});
-    if(fuente.cancelar?.length)lista=lista.map(b=>fuente.cancelar.includes(b.id)?{...b,cancelado:true}:b);
+    if(fuente.cancelar?.length)lista=lista.map(b=>fuente.cancelar.includes(b.id)?{...b,cancelado:true,cancDesde:fuente.cancelar_desde?.[b.id]}:b);
     if(fuente.trasladar)lista=lista.map(b=>fuente.trasladar[b.id]?{...b,trasladado:fuente.trasladar[b.id]}:b);
   }
   return lista.sort((a,b)=>aMin(a.inicio)-aMin(b.inicio));
@@ -365,6 +365,8 @@ function bloquesDe(fecha){
 // (Nuevo, Movido, Movida desde…) si su sello «desde» es posterior a ese momento; sin sello, cuenta como parte de lo acordado.
 function acordadoDe(i){const t=Date.parse(agenda?.acordado?.[i]||'');return Number.isNaN(t)?new Date(`${i}T10:00:00`).getTime():t}
 function trasAcuerdo(desde,i){const t=Date.parse(desde||'');return !Number.isNaN(t)&&t>acordadoDe(i)}
+// Tachados (regla de Sergio, 2026-12-21): lo cancelado o movido no se dibuja, salvo HOY y si el cambio llegó después de acordar la agenda de hoy.
+function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
 const esHecho=(i,id)=>(hecho[i]||[]).includes(id);
 function alternarHecho(i,id){registrar({t:'hecho',i,id,v:!esHecho(i,id)})}
 
@@ -456,8 +458,8 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
 
 function listaDia(fecha,destino){
   const i=iso(fecha),hoy=iso(new Date())===i,now=new Date(),ahoraMin=now.getHours()*60+now.getMinutes();
-  // Lo cancelado o movido no se dibuja tachado (decisión de Sergio, 2026-12-21): su hora queda libre o con lo que la ocupe.
-  const bloques=bloquesDe(fecha).filter(b=>!b.cancelado&&!b.trasladado);
+  // Lo cancelado o movido solo se ve tachado hoy y tras el acuerdo del día (seVe); si no, su hora queda libre o con lo que la ocupe.
+  const bloques=bloquesDe(fecha).filter(b=>seVe(b,iso(fecha)));
   if(!bloques.length){destino.append(el('div',{class:'empty'},'Nada planificado este día.'));return}
   // Huecos libres entre las 8:00 y las 23:00 (de 10 min o más), además de los bloques de tipo hueco.
   const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -575,7 +577,7 @@ function dibujarRejilla(main){
       ancha?DIAS_N[f.getDay()][0].toUpperCase()+DIAS_N[f.getDay()].slice(1):DIAS_N[f.getDay()].slice(0,3),el('b',{},String(f.getDate()))));
     const col=el('div',{class:'rej-dia'+(esHoy?' hoy':''),style:`height:${H}px;background-size:100% ${60*ESC}px`});
     for(const[a,z]of libresDelDia(f))col.append(hueco(a,z,false,`top:${(a-480)*ESC}px;height:${Math.max((z-a)*ESC-1,10)}px`));
-    const lista=bloquesDe(f).filter(b=>!b.cancelado&&!b.trasladado);
+    const lista=bloquesDe(f).filter(b=>seVe(b,fi));
     const vis=lista.map(b=>({b,a:Math.max(aMin(b.inicio),480),z:Math.min(aMin(b.fin),1380)})).filter(x=>x.z>x.a&&x.b.tipo!=='ventana').sort((p,q)=>p.a-q.a||q.z-p.z);
     let grupo=[],fin=0;const cierra=()=>{const fins=[];for(const x of grupo){let c=fins.findIndex(e=>e<=x.a);if(c<0){c=fins.length;fins.push(0)}fins[c]=x.z;x.c=c}for(const x of grupo)x.n=fins.length;grupo=[]};
     for(const x of vis){if(grupo.length&&x.a>=fin)cierra();grupo.push(x);fin=grupo.length===1?x.z:Math.max(fin,x.z)}
@@ -598,7 +600,7 @@ function dibujarRejilla(main){
   }
   main.append(el('div',{class:'rej-wrap'},el('div',{class:'rej-in'},cab,cols)),
     el('div',{class:'rej-leyenda'},
-      ...['clase','filo','prep','gym','estudio','vida'].map(t=>el('span',{class:`lg tipo t-${t}`},LEYENDA[t])),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-nara'},'Movida')),
+      ...['clase','filo','prep','gym','estudio','vida'].map(t=>el('span',{class:`lg tipo t-${t}`},LEYENDA[t])),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-roja'},'Cancelada hoy'),el('span',{class:'lg l-nara'},'Movida')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
   // Ajuste real: se mide el bloque ya dibujado (emojis y fuentes incluidos). Primero se achica la letra (hasta 60 %) hasta que todo el texto cabe; solo si ni así cabe, se recorta con «…».
   main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
@@ -695,7 +697,7 @@ function abrirBloque(b,i){
   box.append(el('h2',{},b.titulo),info,
     el('div',{class:'actions'},
       el('button',{class:'btn main',onclick:()=>{alternarHecho(i,b.id);dlg.close()}},h?'Desmarcar':'Marcar hecho'),
-      el('button',{class:'btn warn',onclick:()=>{registrar({t:'cancelar',i,id:b.id});dlg.close()}},'❌ Cancelada'),
+      el('button',{class:'btn warn',onclick:()=>{registrar({t:'cancelar',i,id:b.id,desde:new Date().toISOString()});dlg.close()}},'❌ Cancelada'),
       el('button',{class:'btn',onclick:panelMover},'↪️ Movida'),
       // El bloque movido solo se ve en su nuevo sitio: desde aquí se deshace el movimiento (si se hizo en la app).
       b.movidoDe&&b.deApp&&b.id.startsWith('m-')?el('button',{class:'btn',onclick:()=>{registrar({t:'restaurar',i:b.movidoDe,id:b.id.slice(2,-(b.movidoDe.length+1))});dlg.close()}},'Deshacer el movimiento'):null,
