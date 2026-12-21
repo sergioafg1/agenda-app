@@ -88,6 +88,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .rej-b,.rej-libre{display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:0;line-height:1.12}
 .rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 }
+.block.sinck{grid-template-columns:58px 1fr}
 .block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
 .block.cancelada,.block.trasladada{opacity:.7}
 .block.cancelada .n,.block.trasladada .n{text-decoration:line-through}
@@ -343,14 +344,21 @@ function bloquesDe(fecha){
   const i=iso(fecha);
   for(const fuente of[agenda.excepciones?.[i],cambios[i]]){
     if(!fuente)continue;
+    const deApp=fuente===cambios[i];
     if(fuente.quitar?.length)lista=lista.filter(b=>!fuente.quitar.includes(b.id));
-    if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>({...b,nuevo:!b.movidoDe})));
-    if(fuente.mover)lista=lista.map(b=>fuente.mover[b.id]?{...b,...fuente.mover[b.id],movido:true}:b);
+    // «anadido»/«deApp»: de dónde viene el bloque (para poder quitarlo). «nuevo»/«movido»/«movidaTag»: solo las etiquetas, y solo si el cambio es posterior al acuerdo del día.
+    if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>{const post=trasAcuerdo(b.desde,i);return{...b,anadido:true,deApp,nuevo:!b.movidoDe&&post,movidaTag:!!b.movidoDe&&post}}));
+    if(fuente.mover)lista=lista.map(b=>{const m=fuente.mover[b.id];if(!m)return b;const{desde,...hora}=m;return{...b,...hora,movido:trasAcuerdo(desde,i)}});
     if(fuente.cancelar?.length)lista=lista.map(b=>fuente.cancelar.includes(b.id)?{...b,cancelado:true}:b);
     if(fuente.trasladar)lista=lista.map(b=>fuente.trasladar[b.id]?{...b,trasladado:fuente.trasladar[b.id]}:b);
   }
   return lista.sort((a,b)=>aMin(a.inicio)-aMin(b.inicio));
 }
+// Momento en que se acordó la agenda de un día: agenda.acordado["AAAA-MM-DD"] (lo escribe el asistente cuando Sergio aprueba
+// la propuesta, la noche antes o esa mañana). Si no consta, se toma ese día a las 10:00. Un cambio solo lleva etiqueta
+// (Nuevo, Movido, Movida desde…) si su sello «desde» es posterior a ese momento; sin sello, cuenta como parte de lo acordado.
+function acordadoDe(i){const t=Date.parse(agenda?.acordado?.[i]||'');return Number.isNaN(t)?new Date(`${i}T10:00:00`).getTime():t}
+function trasAcuerdo(desde,i){const t=Date.parse(desde||'');return !Number.isNaN(t)&&t>acordadoDe(i)}
 const esHecho=(i,id)=>(hecho[i]||[]).includes(id);
 function alternarHecho(i,id){registrar({t:'hecho',i,id,v:!esHecho(i,id)})}
 
@@ -400,7 +408,7 @@ function tarjetaMeta(ref){
   nodo.append(chips);return nodo;
 }
 
-// Hueco de una hora o más: casilla completa como las demás actividades.
+// Hueco de una hora o más: tarjeta como las demás actividades, pero sin casilla de hecho.
 // Pausa de 30 min o menos: «☕ 15 min». Hueco de menos de una hora: línea pequeña que solo indica la duración (15 min, 30 min, 45 min…).
 function durTxt(d){return d<60?d+' min':(d%60?Math.floor(d/60)+' h '+(d%60)+' min':(d/60)+' h')}
 function tarjetaHueco(ini,fin,enCurso,pasado,onclick){
@@ -411,10 +419,10 @@ function tarjetaHueco(ini,fin,enCurso,pasado,onclick){
     el('span',{'aria-hidden':'true'},'☕'),` ${durTxt(d)}`,etiqueta);
   if(d<60)return el(onclick?'button':'div',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
     el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${durTxt(d)}`,etiqueta);
+  // Sin casilla: en un hueco no hay nada que marcar como hecho.
   return el(onclick?'button':'div',{class:`block t-ventana sinck${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
     el('div',{class:'t'},el('b',{},ini),fin),
-    el('div',{},el('div',{class:'n'},'🕳️ Hueco',etiqueta),el('div',{class:'d'},durTxt(d))),
-    el('div',{class:'ck','aria-hidden':'true'}));
+    el('div',{},el('div',{class:'n'},'🕳️ Hueco',etiqueta),el('div',{class:'d'},durTxt(d))));
 }
 
 function tarjetaBloque(b,i,esHoy,ahoraMin){
@@ -431,8 +439,10 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${b.cancelado?', cancelada':b.trasladado?', movida':''}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},b.inicio),b.fin),
     el('div',{},
-      el('div',{class:'n'},icono+b.titulo,enCurso&&!estadoCls?el('span',{class:'tag'},'Ahora'):null,b.movido?el('span',{class:'tag'},'Movido'):null,
-        b.movidoDe?el('span',{class:'tag'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo?el('span',{class:'tag'},'Nuevo'):null),
+      el('div',{class:'n'},icono+b.titulo,enCurso&&!estadoCls?el('span',{class:'tag'},'Ahora'):null,
+        // Las etiquetas de cambio se suman a «Ahora», nunca la sustituyen, y solo salen si el cambio llegó después del acuerdo del día.
+        b.movido&&!estadoCls?el('span',{class:'tag'},'Movido'):null,
+        b.movidaTag&&!estadoCls?el('span',{class:'tag'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo&&!estadoCls?el('span',{class:'tag'},'Nuevo'):null),
       textoD?el('div',{class:'d'},textoD):null),
     el('div',{class:'ck','aria-hidden':'true'},estadoCls?'':(h?'✓':'')));
 }
@@ -634,7 +644,7 @@ function abrirBloque(b,i){
   const info=el('div',{class:'small'},`${b.inicio}-${b.fin}`+(b.nota?` · ${b.nota}`:''));
   if(b.tipo==='ventana'){
     box.append(el('h2',{},'🕳️ Hueco'),info,el('div',{class:'actions'},
-      el('button',{class:'btn warn',onclick:()=>{registrar(b.nuevo?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar hoy'),cerrar));
+      el('button',{class:'btn warn',onclick:()=>{registrar(b.deApp?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar hoy'),cerrar));
     dlg.showModal();return;
   }
   if(b.cancelado||b.trasladado){
@@ -664,7 +674,7 @@ function abrirBloque(b,i){
     const ok=el('button',{class:'btn main',onclick:()=>{
       const s=Number(hora.value),a=fecha.value;if(!a||Number.isNaN(s))return;
       registrar({t:'trasladar',i,id:b.id,a,inicio:hm(s),fin:hm(s+dur),
-        b:{id:`m-${b.id}-${i}`,inicio:hm(s),fin:hm(s+dur),tipo:b.tipo,titulo:b.titulo,...(b.nota?{nota:b.nota}:{}),movidoDe:i}});
+        b:{id:`m-${b.id}-${i}`,inicio:hm(s),fin:hm(s+dur),tipo:b.tipo,titulo:b.titulo,...(b.nota?{nota:b.nota}:{}),movidoDe:i,desde:new Date().toISOString()}});
       dlg.close()}},'Mover');
     fecha.addEventListener('change',()=>rellenar(null));
     box.append(el('h2',{},`↪️ Mover: ${b.titulo}`),info,
@@ -679,7 +689,7 @@ function abrirBloque(b,i){
       el('button',{class:'btn main',onclick:()=>{alternarHecho(i,b.id);dlg.close()}},h?'Desmarcar':'Marcar hecho'),
       el('button',{class:'btn warn',onclick:()=>{registrar({t:'cancelar',i,id:b.id});dlg.close()}},'❌ Cancelada'),
       el('button',{class:'btn',onclick:panelMover},'↪️ Movida'),
-      b.nuevo?el('button',{class:'btn warn',onclick:()=>{registrar({t:'quitarNuevo',i,id:b.id});dlg.close()}},'Quitar'):null,
+      b.anadido&&!b.movidoDe?el('button',{class:'btn warn',onclick:()=>{registrar(b.deApp?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar'):null,
       cerrar));
   dlg.showModal();
 }
@@ -695,7 +705,7 @@ $('#btnAnadir').addEventListener('click',()=>{
     el('label',{},'Título'),tit,el('label',{},'Tipo'),tipo,el('label',{},'Cuenta para la meta de'),cuenta,el('label',{},'Horario'),el('div',{class:'row'},ini,fin),
     el('div',{class:'actions'},el('button',{class:'btn main',onclick:()=>{
       if(!tit.value.trim()||aMin(fin.value)<=aMin(ini.value)){tit.reportValidity();return}
-      registrar({t:'anadir',i,b:{id:`n-${Date.now()}`,inicio:ini.value,fin:fin.value,tipo:tipo.value,titulo:tit.value.trim(),...(cuenta.value?{tarea:cuenta.value}:{})}});dlg.close()}},'Añadir'),
+      registrar({t:'anadir',i,b:{id:`n-${Date.now()}`,inicio:ini.value,fin:fin.value,tipo:tipo.value,titulo:tit.value.trim(),...(cuenta.value?{tarea:cuenta.value}:{}),desde:new Date().toISOString()}});dlg.close()}},'Añadir'),
       el('button',{class:'btn',onclick:()=>dlg.close()},'Cancelar')));
   dlg.showModal();
 });
