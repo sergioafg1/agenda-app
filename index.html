@@ -401,11 +401,14 @@ function tarjetaMeta(ref){
 }
 
 // Hueco de una hora o más: casilla completa como las demás actividades.
-// Hueco de menos de una hora: línea pequeña que solo indica la duración (15 min, 30 min, 45 min…).
+// Pausa de 30 min o menos: «☕ 15 min». Hueco de menos de una hora: línea pequeña que solo indica la duración (15 min, 30 min, 45 min…).
 function durTxt(d){return d<60?d+' min':(d%60?Math.floor(d/60)+' h '+(d%60)+' min':(d/60)+' h')}
 function tarjetaHueco(ini,fin,enCurso,pasado,onclick){
-  const d=aMin(fin)-aMin(ini),alt=`Hueco, ${durTxt(d)}, ${ini} a ${fin}`;
+  const d=aMin(fin)-aMin(ini),alt=`${d<=30?'Pausa':'Hueco'}, ${durTxt(d)}, ${ini} a ${fin}`;
   const etiqueta=enCurso?el('span',{class:'tag'},'Ahora'):null;
+  // Pausa (30 min o menos, p. ej. los 15 min entre clases): no es un hueco; se indica solo con ☕ y la duración, igual que en la rejilla.
+  if(d<=30)return el(onclick?'button':'div',{class:`hueco pausa${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
+    el('span',{'aria-hidden':'true'},'☕'),` ${durTxt(d)}`,etiqueta);
   if(d<60)return el(onclick?'button':'div',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
     el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${durTxt(d)}`,etiqueta);
   return el(onclick?'button':'div',{class:`block t-ventana sinck${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
