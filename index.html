@@ -13,14 +13,16 @@
   --bg:#f6f5f1; --card:#ffffff; --ink:#1d2327; --mute:#68727a; --line:#e4e2db;
   --acc:#0f766e; --acc-ink:#ffffff; --shadow:0 1px 2px rgba(0,0,0,.06);
   --clase:#f4c430; --clase-bg:#fff6d6; --filo:#6d4fc2; --filo-bg:#ece6fb;
-  --prep:#2f7fd1; --prep-bg:#e3effb; --gym:#e1693a; --gym-bg:#fde8df;
+  --prep:#2f7fd1; --prep-bg:#e3effb; --gym:#7cb305; --gym-bg:#eef7d6;
   --estudio:#0f8fa8; --estudio-bg:#dcf2f7; --vida:#c2478f; --vida-bg:#fbe1ef; --libre:#3f9b6a; --libre-bg:#e2f3ea; --ventana:#9aa5ad; --ventana-bg:#eef0f1;
+  --cancel:#d33; --cancel-bg:#f9d4d4; --cancel-ink:#7a1f1f; --mov:#e8821a; --mov-bg:#fde3c4; --mov-ink:var(--ink);
 }
 @media (prefers-color-scheme:dark){
   :root{
     --bg:#14181b; --card:#1d2327; --ink:#eceff1; --mute:#9aa5ad; --line:#2c353b;
     --acc:#2dd4bf; --acc-ink:#05211e; --shadow:none;
-    --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#142a41; --gym-bg:#41231a;
+    --clase-bg:#3a3211; --filo-bg:#2a2347; --prep-bg:#142a41; --gym:#a3d94a; --gym-bg:#26330f;
+    --cancel:#f07070; --cancel-bg:#4a1d1d; --cancel-ink:#f3b4b4; --mov:#f0a050; --mov-bg:#45290f;
     --vida-bg:#3a1f30; --libre-bg:#163326; --ventana-bg:#232b30; --filo:#a48df0; --prep:#6aaaf0; --vida:#ee8fc4; --estudio:#5cc8dd; --estudio-bg:#12303a; --libre:#6fcf9a;
   }
 }
@@ -99,7 +101,8 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .tag.solo-letra{background:none;color:var(--acc);padding:1px 2px}
 .t-clase{--c:var(--clase);--cbg:var(--clase-bg)} .t-filo{--c:var(--filo);--cbg:var(--filo-bg)}
 .t-prep{--c:var(--prep);--cbg:var(--prep-bg)} .t-gym{--c:var(--gym);--cbg:var(--gym-bg)}
-.t-vida{--c:var(--vida);--cbg:var(--vida-bg)} .t-estudio{--c:var(--estudio);--cbg:var(--estudio-bg)} .t-ventana{--c:var(--ventana);--cbg:var(--ventana-bg)}
+.t-vida{--c:var(--vida);--cbg:var(--vida-bg)} .t-estudio{--c:var(--estudio);--cbg:var(--estudio-bg)} .t-ventana{--c:var(--libre);--cbg:var(--libre-bg)} .t-libre{--c:var(--ventana);--cbg:var(--ventana-bg)}
+.hueco.vent{border-left:3px solid var(--libre);color:var(--libre);font-weight:600}
 .empty{text-align:center;color:var(--mute);padding:28px 8px}
 .fab{position:fixed;right:max(16px,calc(50% - 324px));bottom:max(16px,env(safe-area-inset-bottom));background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;height:52px;padding:0 20px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .day-h{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 6px}
@@ -133,16 +136,16 @@ body.ancha{max-width:1500px}
 .rej-b b{display:block;font-weight:700;overflow-wrap:anywhere}
 .rej-b small{display:block;font-size:.75rem;color:var(--mute);overflow-wrap:anywhere}
 .rej-b small.nota{margin-top:1px;font-style:italic}
-.rej-b.cancelada{background:#f9d4d4;border-left-color:#d33;text-decoration:line-through;color:#7a1f1f}
-.rej-b.trasladada{background:#fde3c4;border-left-color:#e8821a;text-decoration:line-through;opacity:.8}
-.rej-b.movida{background:#fde3c4;border-left-color:#e8821a}
+.rej-b.cancelada{background:var(--cancel-bg);border-left-color:var(--cancel);text-decoration:line-through;color:var(--cancel-ink)}
+.rej-b.trasladada{background:var(--mov-bg);border-left-color:var(--mov);text-decoration:line-through;opacity:.8}
+.rej-b.movida{background:var(--mov-bg);border-left-color:var(--mov)}
 .rej-cols{margin-top:10px}
 .rej-libre{position:absolute;left:2px;right:2px;background:var(--ventana-bg);border:1px dashed var(--ventana);border-radius:6px;font-size:.8125rem;font-weight:600;color:var(--mute);pointer-events:none;opacity:.85}
 .rej-libre.vent{opacity:1;background:var(--libre-bg);border:2px solid var(--libre);color:var(--libre)}
 .rej-ahora{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
 .rej-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.8125rem}
 .rej-leyenda .lg::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
-.l-amar::before{background:var(--clase-bg);border-left:4px solid var(--clase)!important}.l-roja::before{background:#f9d4d4}.l-nara::before{background:#fde3c4}.l-verd::before{background:var(--ventana-bg);border:1px dashed var(--ventana)!important}.l-rosa::before{background:var(--vida-bg);border-left:4px solid var(--vida)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
+.rej-leyenda .lg.tipo::before{background:var(--cbg);border-left:4px solid var(--c)}.l-roja::before{background:var(--cancel-bg);border-left:4px solid var(--cancel)!important}.l-nara::before{background:var(--mov-bg);border-left:4px solid var(--mov)!important}.l-verd::before{background:var(--ventana-bg);border:1px dashed var(--ventana)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
 /* Rejilla: el título nunca se sale del bloque. --l = líneas que caben (lo calcula el JS); bloques cortos o estrechos usan letra menor y guiones. */
 .rej-b b{flex-shrink:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--l,99);overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
 .rej-b.chico{padding:1px 3px}
@@ -192,7 +195,9 @@ body.ancha{max-width:1500px}
 const DIAS_K=['dom','lun','mar','mie','jue','vie','sab'];
 const DIAS_N=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const TIPOS={clase:'Clase',ventana:'Hueco',filo:'Filosofía',prep:'Preparación',gym:'Gimnasio',vida:'Vida',estudio:'Práctica'};
+const TIPOS={clase:'Clase',ventana:'Hueco para mover clases',filo:'Filosofía',prep:'Preparación',gym:'Deporte (gimnasio, tenis)',vida:'Familia y vida',estudio:'Práctica (ruso, alemán, violín)'};
+// Un color por tipo (CSS .t-<tipo>): clase amarillo, filo morado, prep azul, gym verde lima, estudio turquesa, vida rosa, ventana verde. Naranja = movida, rojo = cancelada.
+const LEYENDA={clase:'Clase',filo:'Filosofía',prep:'Preparación',gym:'Deporte',estudio:'Práctica',vida:'Familia y vida'};
 const $=(s,r=document)=>r.querySelector(s);
 const store={
   get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch{return d}},
@@ -412,18 +417,19 @@ function tarjetaMeta(ref){
 // Hueco de una hora o más: tarjeta como las demás actividades, pero sin casilla de hecho.
 // Pausa de 30 min o menos: «☕ 15 min». Hueco de menos de una hora: línea pequeña que solo indica la duración (15 min, 30 min, 45 min…).
 function durTxt(d){return d<60?d+' min':(d%60?Math.floor(d/60)+' h '+(d%60)+' min':(d/60)+' h')}
-function tarjetaHueco(ini,fin,enCurso,pasado,onclick){
-  const d=aMin(fin)-aMin(ini),alt=`${d<=30?'Pausa':'Hueco'}, ${durTxt(d)}, ${ini} a ${fin}`;
+function tarjetaHueco(ini,fin,enCurso,pasado,onclick,vent){
+  const d=aMin(fin)-aMin(ini),alt=`${d<=30?'Pausa':'Hueco'}${vent?' para mover clases':''}, ${durTxt(d)}, ${ini} a ${fin}`;
+  const nom=vent?'Hueco para mover clases':'Hueco';
   const etiqueta=enCurso?el('span',{class:'tag'},'Ahora'):null;
   // Pausa (30 min o menos, p. ej. los 15 min entre clases): no es un hueco; se indica solo con ☕ y la duración, igual que en la rejilla.
-  if(d<=30)return el(onclick?'button':'div',{class:`hueco pausa${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
+  if(d<=30)return el(onclick?'button':'div',{class:`hueco pausa${vent?' vent':''}${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
     el('span',{'aria-hidden':'true'},'☕'),` ${durTxt(d)}`,etiqueta);
-  if(d<60)return el(onclick?'button':'div',{class:`hueco${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
-    el('span',{'aria-hidden':'true'},'🕳️'),` Hueco · ${durTxt(d)}`,etiqueta);
+  if(d<60)return el(onclick?'button':'div',{class:`hueco${vent?' vent':''}${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
+    el('span',{'aria-hidden':'true'},'🕳️'),` ${nom} · ${durTxt(d)}`,etiqueta);
   // Sin casilla: en un hueco no hay nada que marcar como hecho.
-  return el(onclick?'button':'div',{class:`block t-ventana sinck${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
+  return el(onclick?'button':'div',{class:`block ${vent?'t-ventana':'t-libre'} sinck${enCurso?' ahora':''}${pasado?' pasado':''}`,'aria-label':alt,...(onclick?{onclick}:{})},
     el('div',{class:'t'},el('b',{},ini),fin),
-    el('div',{},el('div',{class:'n'},'🕳️ Hueco',etiqueta),el('div',{class:'d'},durTxt(d))));
+    el('div',{},el('div',{class:'n'},`🕳️ ${nom}`,etiqueta),el('div',{class:'d'},durTxt(d))));
 }
 
 function tarjetaBloque(b,i,esHoy,ahoraMin){
@@ -431,7 +437,7 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const enCurso=esHoy&&ahoraMin>=ini&&ahoraMin<fin;
   const pasado=esHoy&&ahoraMin>=fin;
   const h=esHecho(i,b.id)&&!b.cancelado&&!b.trasladado;
-  if(b.tipo==='ventana')return tarjetaHueco(b.inicio,b.fin,enCurso,pasado,()=>abrirBloque(b,i));
+  if(b.tipo==='ventana')return tarjetaHueco(b.inicio,b.fin,enCurso,pasado,()=>abrirBloque(b,i),true);
   const estadoCls=b.cancelado?' cancelada':b.trasladado?' trasladada':'';
   const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
   const detalle=b.cancelado?'Cancelada':b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
@@ -591,7 +597,7 @@ function dibujarRejilla(main){
   }
   main.append(el('div',{class:'rej-wrap'},el('div',{class:'rej-in'},cab,cols)),
     el('div',{class:'rej-leyenda'},
-      el('span',{class:'lg l-amar'},'Clase habitual'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida'),el('span',{class:'lg l-rosa'},'Familia y vida'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos')),
+      ...['clase','filo','prep','gym','estudio','vida'].map(t=>el('span',{class:`lg tipo t-${t}`},LEYENDA[t])),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
   // Ajuste real: se mide el bloque ya dibujado (emojis y fuentes incluidos). Primero se achica la letra (hasta 60 %) hasta que todo el texto cabe; solo si ni así cabe, se recorta con «…».
   main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
