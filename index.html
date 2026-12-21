@@ -96,6 +96,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .hueco{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px dashed var(--ventana);margin:6px 0;padding:2px 12px;color:var(--mute);font:inherit;font-size:.8125rem;font-variant-numeric:tabular-nums}
 .hueco.pasado{opacity:.6} .hueco.ahora{outline:2px solid var(--acc);border-radius:6px}
 .tag{display:inline-block;font-size:.6875rem;font-weight:700;background:var(--acc);color:var(--acc-ink);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.tag.solo-letra{background:none;color:var(--acc);padding:1px 2px}
 .t-clase{--c:var(--clase);--cbg:var(--clase-bg)} .t-filo{--c:var(--filo);--cbg:var(--filo-bg)}
 .t-prep{--c:var(--prep);--cbg:var(--prep-bg)} .t-gym{--c:var(--gym);--cbg:var(--gym-bg)}
 .t-vida{--c:var(--vida);--cbg:var(--vida-bg)} .t-estudio{--c:var(--estudio);--cbg:var(--estudio-bg)} .t-ventana{--c:var(--ventana);--cbg:var(--ventana-bg)}
@@ -441,8 +442,8 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
     el('div',{},
       el('div',{class:'n'},icono+b.titulo,enCurso&&!estadoCls?el('span',{class:'tag'},'Ahora'):null,
         // Las etiquetas de cambio se suman a «Ahora», nunca la sustituyen, y solo salen si el cambio llegó después del acuerdo del día.
-        b.movido&&!estadoCls?el('span',{class:'tag'},'Movido'):null,
-        b.movidaTag&&!estadoCls?el('span',{class:'tag'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo&&!estadoCls?el('span',{class:'tag'},'Nuevo'):null),
+        b.movido&&!estadoCls?el('span',{class:'tag solo-letra'},'Movido'):null,
+        b.movidaTag&&!estadoCls?el('span',{class:'tag solo-letra'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo&&!estadoCls?el('span',{class:'tag solo-letra'},'Nuevo'):null),
       textoD?el('div',{class:'d'},textoD):null),
     el('div',{class:'ck','aria-hidden':'true'},estadoCls?'':(h?'✓':'')));
 }
