@@ -456,7 +456,8 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
 
 function listaDia(fecha,destino){
   const i=iso(fecha),hoy=iso(new Date())===i,now=new Date(),ahoraMin=now.getHours()*60+now.getMinutes();
-  const bloques=bloquesDe(fecha);
+  // Lo cancelado o movido no se dibuja tachado (decisión de Sergio, 2026-12-21): su hora queda libre o con lo que la ocupe.
+  const bloques=bloquesDe(fecha).filter(b=>!b.cancelado&&!b.trasladado);
   if(!bloques.length){destino.append(el('div',{class:'empty'},'Nada planificado este día.'));return}
   // Huecos libres entre las 8:00 y las 23:00 (de 10 min o más), además de los bloques de tipo hueco.
   const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -574,7 +575,7 @@ function dibujarRejilla(main){
       ancha?DIAS_N[f.getDay()][0].toUpperCase()+DIAS_N[f.getDay()].slice(1):DIAS_N[f.getDay()].slice(0,3),el('b',{},String(f.getDate()))));
     const col=el('div',{class:'rej-dia'+(esHoy?' hoy':''),style:`height:${H}px;background-size:100% ${60*ESC}px`});
     for(const[a,z]of libresDelDia(f))col.append(hueco(a,z,false,`top:${(a-480)*ESC}px;height:${Math.max((z-a)*ESC-1,10)}px`));
-    const lista=bloquesDe(f);
+    const lista=bloquesDe(f).filter(b=>!b.cancelado&&!b.trasladado);
     const vis=lista.map(b=>({b,a:Math.max(aMin(b.inicio),480),z:Math.min(aMin(b.fin),1380)})).filter(x=>x.z>x.a&&x.b.tipo!=='ventana').sort((p,q)=>p.a-q.a||q.z-p.z);
     let grupo=[],fin=0;const cierra=()=>{const fins=[];for(const x of grupo){let c=fins.findIndex(e=>e<=x.a);if(c<0){c=fins.length;fins.push(0)}fins[c]=x.z;x.c=c}for(const x of grupo)x.n=fins.length;grupo=[]};
     for(const x of vis){if(grupo.length&&x.a>=fin)cierra();grupo.push(x);fin=grupo.length===1?x.z:Math.max(fin,x.z)}
@@ -597,7 +598,7 @@ function dibujarRejilla(main){
   }
   main.append(el('div',{class:'rej-wrap'},el('div',{class:'rej-in'},cab,cols)),
     el('div',{class:'rej-leyenda'},
-      ...['clase','filo','prep','gym','estudio','vida'].map(t=>el('span',{class:`lg tipo t-${t}`},LEYENDA[t])),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-roja'},'Cancelada'),el('span',{class:'lg l-nara'},'Movida')),
+      ...['clase','filo','prep','gym','estudio','vida'].map(t=>el('span',{class:`lg tipo t-${t}`},LEYENDA[t])),el('span',{class:'lg l-hueco'},'Hueco para mover alumnos'),el('span',{class:'lg l-verd'},'Tiempo libre'),el('span',{class:'lg l-nara'},'Movida')),
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
   // Ajuste real: se mide el bloque ya dibujado (emojis y fuentes incluidos). Primero se achica la letra (hasta 60 %) hasta que todo el texto cabe; solo si ni así cabe, se recorta con «…».
   main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
@@ -696,6 +697,8 @@ function abrirBloque(b,i){
       el('button',{class:'btn main',onclick:()=>{alternarHecho(i,b.id);dlg.close()}},h?'Desmarcar':'Marcar hecho'),
       el('button',{class:'btn warn',onclick:()=>{registrar({t:'cancelar',i,id:b.id});dlg.close()}},'❌ Cancelada'),
       el('button',{class:'btn',onclick:panelMover},'↪️ Movida'),
+      // El bloque movido solo se ve en su nuevo sitio: desde aquí se deshace el movimiento (si se hizo en la app).
+      b.movidoDe&&b.deApp&&b.id.startsWith('m-')?el('button',{class:'btn',onclick:()=>{registrar({t:'restaurar',i:b.movidoDe,id:b.id.slice(2,-(b.movidoDe.length+1))});dlg.close()}},'Deshacer el movimiento'):null,
       b.anadido&&!b.movidoDe?el('button',{class:'btn warn',onclick:()=>{registrar(b.deApp?{t:'quitarNuevo',i,id:b.id}:{t:'quitar',i,id:b.id});dlg.close()}},'Quitar'):null,
       cerrar));
   dlg.showModal();
