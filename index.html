@@ -50,7 +50,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:.875rem}
 .chip.ok{background:var(--libre-bg);border-color:var(--libre)}
-.block{display:grid;grid-template-columns:58px 1fr 28px;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--c);background:var(--cbg);text-align:left;width:100%;border-top:0;border-right:0;border-bottom:0}
+.block{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;border-radius:14px;padding:10px 12px;margin-bottom:8px;border-left:5px solid var(--c);background:var(--cbg);text-align:left;width:100%;border-top:0;border-right:0;border-bottom:0}
 .block .t{font-variant-numeric:tabular-nums;font-size:.875rem;color:var(--mute);line-height:1.25}
 .block .t b{display:block;color:var(--ink);font-size:.95rem}
 .block .n{font-weight:600}
@@ -154,6 +154,14 @@ body.ancha{max-width:1500px}
 .rej-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.8125rem}
 .rej-leyenda .lg::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
 .rej-leyenda .lg.tipo::before{background:var(--cbg);border-left:4px solid var(--c)}.l-roja::before{background:var(--cancel-bg);border-left:4px solid var(--cancel)!important}.l-nara::before{background:var(--mov-bg);border-left:4px solid var(--mov)!important}.l-verd::before{background:var(--ventana-bg);border:1px dashed var(--ventana)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
+/* «Preparada»: segunda casilla (📑) junto a la de «dada», contador del día y punto en la rejilla. */
+.block .cks{display:flex;gap:8px;align-items:center}
+.block .ck.prep{position:relative;border-color:#7fd1a1;border-style:dashed;font-size:.8125rem;cursor:pointer}
+.block .ck.prep:not(.on)::before{content:"📑";position:absolute;color:initial;filter:grayscale(1);opacity:.4}
+.block .ck.prep.on{background:#7fd1a1;border-style:solid}
+.prepcount{display:inline-block;font-size:.8125rem;color:#2f8a57;background:#e3f6ea;border-radius:999px;padding:3px 10px;margin:0 0 8px;font-weight:600}
+.rej-b .pdot{position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;border:1.5px solid #7fd1a1;background:#fff8}
+.rej-b .pdot.on{background:#7fd1a1}
 /* Cancelada o movida: las letras (hora y nombre, nunca los emojis) se tachan con un trazo irregular, como a mano. Cada línea de texto lleva su propio trazo. */
 .tach{-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 2px;margin:0 -2px}
 .cancelada .tach{background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5.6 C8 3.4 14 7 25 5 S42 3.6 53 5.6 S72 7.2 83 4.8 S96 4 100 5' fill='none' stroke='%23c0392b' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
@@ -475,7 +483,9 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
         b.movido&&!estadoCls?el('span',{class:'tag solo-letra'},'Movido'):null,
         b.movidaTag&&!estadoCls?el('span',{class:'tag solo-letra'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo&&!estadoCls?el('span',{class:'tag solo-letra'},'Nuevo'):null),
       textoD?el('div',{class:'d'},textoD):null),
-    el('div',{class:'ck','aria-hidden':'true'},estadoCls?'':(h?'✓':'')));
+    el('div',{class:'cks'},
+      (b.tipo==='clase'&&!estadoCls)?el('div',{class:'ck prep'+(esHecho(i,'prep:'+b.id)?' on':''),role:'checkbox','aria-checked':String(esHecho(i,'prep:'+b.id)),'aria-label':'Clase preparada',title:'Preparada',onclick:ev=>{ev.stopPropagation();alternarHecho(i,'prep:'+b.id)}},esHecho(i,'prep:'+b.id)?'📑':''):null,
+      el('div',{class:'ck','aria-hidden':'true'},estadoCls?'':(h?'✓':''))));
 }
 
 function listaDia(fecha,destino){
@@ -485,6 +495,8 @@ function listaDia(fecha,destino){
   if(!bloques.length){destino.append(el('div',{class:'empty'},'Nada planificado este día.'));return}
   // Huecos libres entre las 8:00 y las 23:00 (de 10 min o más), además de los bloques de tipo hueco.
   const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const cl=bloques.filter(b=>b.tipo==='clase'&&!b.cancelado&&!b.trasladado);
+  if(cl.length)destino.append(el('div',{class:'prepcount'},`📑 Preparadas ${cl.filter(b=>esHecho(i,'prep:'+b.id)).length}/${cl.length}`));
   const items=bloques.map(b=>({b}));
   let cur=480;
   for(const b of bloques.filter(x=>!x.cancelado&&!x.trasladado).sort((x,y)=>aMin(x.inicio)-aMin(y.inicio))){
@@ -617,7 +629,8 @@ function dibujarRejilla(main){
       col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
         el('b',{},ic,(partirTit(b.titulo)[0]?partirTit(b.titulo)[0]+' ':''),corto?el('span',{class:'hr'},tachar(tach,b.inicio),' '):null,tachar(tach,partirTit(b.titulo)[1])),
         corto?null:el('small',{},tachar(tach,`${b.inicio}–${b.fin}`)),
-        (ancha&&dur>=75&&(b.cancNota||b.nota))?el('small',{class:'nota'},b.cancNota||b.nota):null));
+        (ancha&&dur>=75&&(b.cancNota||b.nota))?el('small',{class:'nota'},b.cancNota||b.nota):null,
+        (b.tipo==='clase'&&!tach)?el('span',{class:'pdot'+(esHecho(fi,'prep:'+b.id)?' on':'')}):null));
     }
     if(esHoy&&ahoraMin>=480&&ahoraMin<1380)col.append(el('div',{class:'rej-ahora',style:`top:${(ahoraMin-480)*ESC}px`}));
     cols.append(col);
@@ -628,7 +641,7 @@ function dibujarRejilla(main){
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
   // Ajuste real: se mide el bloque ya dibujado (emojis y fuentes incluidos). Primero se achica la letra (hasta 60 %) hasta que todo el texto cabe; solo si ni así cabe, se recorta con «…».
   main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
-    const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),kids=[...e.children];
+    const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),kids=[...e.children].filter(c=>!c.classList.contains('pdot'));
     const uso=()=>kids.reduce((t,c)=>t+c.getBoundingClientRect().height,0);
     const ancho=()=>kids.every(c=>c.scrollWidth<=c.clientWidth+1);
     const zoom=f=>kids.forEach(c=>{c.style.zoom=f});
@@ -721,6 +734,7 @@ function abrirBloque(b,i){
   box.append(el('h2',{},b.titulo),info,
     el('div',{class:'actions'},
       el('button',{class:'btn main',onclick:()=>{alternarHecho(i,b.id);dlg.close()}},h?'Desmarcar':'Marcar hecho'),
+      b.tipo==='clase'?el('button',{class:'btn',onclick:()=>{alternarHecho(i,'prep:'+b.id);dlg.close()}},esHecho(i,'prep:'+b.id)?'Quitar preparada':'📑 Marcar preparada'):null,
       el('button',{class:'btn warn',onclick:()=>{registrar({t:'cancelar',i,id:b.id,desde:new Date().toISOString()});dlg.close()}},'❌ Cancelada'),
       el('button',{class:'btn',onclick:panelMover},'↪️ Movida'),
       // El bloque movido solo se ve en su nuevo sitio: desde aquí se deshace el movimiento (si se hizo en la app).
