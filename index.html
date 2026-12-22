@@ -84,7 +84,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .rej-dia.hoy{outline:2px solid var(--acc);outline-offset:-1px}
 .rej-b{position:absolute;left:1px;right:1px;border:0;border-left:4px solid var(--c);background:var(--cbg);border-radius:6px;padding:2px 4px;font:inherit;font-size:.75rem;line-height:1.2;text-align:left;overflow:hidden;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .rej-b b{display:block;font-weight:700}.rej-b small{display:block;font-size:.6875rem;color:var(--mute)}
-.rej-b.cancelada,.rej-b.trasladada{opacity:.6;text-decoration:line-through}
+.rej-b.cancelada,.rej-b.trasladada{opacity:.6}.rej-b.trasladada{text-decoration:line-through}
 .rej-libre .mini{font-size:.75rem;line-height:1;white-space:nowrap}.rej-libre .mini.xs{font-size:.625rem;line-height:.8}.rej-libre{overflow:visible}
 .rej-libre b{display:block}.rej-libre small{display:block;font-weight:500;font-size:.75rem}
 .rej-b,.rej-libre{display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:0;line-height:1.12}
@@ -94,7 +94,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
 .block.cancelada,.block.trasladada{opacity:.7}
 .block.movida{--c:var(--mov);--cbg:var(--mov-bg)}
-.block.cancelada .n,.block.trasladada .n{text-decoration:line-through}
+.block.trasladada .n{text-decoration:line-through}
 .block.cancelada{--c:var(--cancel);--cbg:var(--cancel-bg)}
 .block.avisada{opacity:1}.block.avisada .n{text-decoration:none}
 .mover-sug{background:var(--ventana-bg);border-radius:12px;padding:10px 12px;font-size:.875rem;margin:8px 0}
@@ -143,7 +143,7 @@ body.ancha{max-width:1500px}
 .rej-b b{display:block;font-weight:700;overflow-wrap:anywhere}
 .rej-b small{display:block;font-size:.75rem;color:var(--mute);overflow-wrap:anywhere}
 .rej-b small.nota{margin-top:1px;font-style:italic}
-.rej-b.cancelada{background:var(--cancel-bg);border-left-color:var(--cancel);text-decoration:line-through;color:var(--cancel-ink)}
+.rej-b.cancelada{background:var(--cancel-bg);border-left-color:var(--cancel);color:var(--cancel-ink)}
 .rej-b.trasladada{background:var(--mov-bg);border-left-color:var(--mov);text-decoration:line-through;opacity:.8}
 .rej-b.avisada{text-decoration:none;opacity:1}
 .rej-b.movida{background:var(--mov-bg);border-left-color:var(--mov)}
@@ -155,6 +155,9 @@ body.ancha{max-width:1500px}
 .rej-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.8125rem}
 .rej-leyenda .lg::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
 .rej-leyenda .lg.tipo::before{background:var(--cbg);border-left:4px solid var(--c)}.l-roja::before{background:var(--cancel-bg);border-left:4px solid var(--cancel)!important}.l-nara::before{background:var(--mov-bg);border-left:4px solid var(--mov)!important}.l-verd::before{background:var(--ventana-bg);border:1px dashed var(--ventana)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
+/* Cancelada: tachón irregular, como trazado a mano (dos pasadas), en lugar de la línea recta. */
+.block.cancelada .n{position:relative;display:inline-block}
+.rej-b.cancelada::after,.block.cancelada .n::after{content:"";position:absolute;inset:-3px -4px;pointer-events:none;z-index:3;background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23c0392b' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.8' d='M2 23 C12 19 20 24 32 20.5 S50 18.5 62 21 S82 23.5 90 19.5 S96 18.5 98 19'/%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.2' opacity='.75' d='M3 19 C16 22.5 26 18 40 21 S64 23 76 19.5 S92 21 97 22.5'/%3E%3C/g%3E%3C/svg%3E")}
 /* Rejilla: el título nunca se sale del bloque. --l = líneas que caben (lo calcula el JS); bloques cortos o estrechos usan letra menor y guiones. */
 .rej-b b{flex-shrink:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--l,99);overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
 .rej-b.chico{padding:1px 3px}
