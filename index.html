@@ -84,7 +84,7 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .rej-dia.hoy{outline:2px solid var(--acc);outline-offset:-1px}
 .rej-b{position:absolute;left:1px;right:1px;border:0;border-left:4px solid var(--c);background:var(--cbg);border-radius:6px;padding:2px 4px;font:inherit;font-size:.75rem;line-height:1.2;text-align:left;overflow:hidden;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .rej-b b{display:block;font-weight:700}.rej-b small{display:block;font-size:.6875rem;color:var(--mute)}
-.rej-b.cancelada,.rej-b.trasladada{opacity:.6}.rej-b.trasladada{text-decoration:line-through}
+.rej-b.cancelada,.rej-b.trasladada{opacity:.6}
 .rej-libre .mini{font-size:.75rem;line-height:1;white-space:nowrap}.rej-libre .mini.xs{font-size:.625rem;line-height:.8}.rej-libre{overflow:visible}
 .rej-libre b{display:block}.rej-libre small{display:block;font-weight:500;font-size:.75rem}
 .rej-b,.rej-libre{display:flex!important;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:0;line-height:1.12}
@@ -94,7 +94,6 @@ h1{font-size:1.5rem;margin:0;line-height:1.2}
 .block.sinck .ck,.block.cancelada .ck,.block.trasladada .ck{visibility:hidden}
 .block.cancelada,.block.trasladada{opacity:.7}
 .block.movida{--c:var(--mov);--cbg:var(--mov-bg)}
-.block.trasladada .n{text-decoration:line-through}
 .block.cancelada{--c:var(--cancel);--cbg:var(--cancel-bg)}
 .block.avisada{opacity:1}.block.avisada .n{text-decoration:none}
 .mover-sug{background:var(--ventana-bg);border-radius:12px;padding:10px 12px;font-size:.875rem;margin:8px 0}
@@ -144,7 +143,7 @@ body.ancha{max-width:1500px}
 .rej-b small{display:block;font-size:.75rem;color:var(--mute);overflow-wrap:anywhere}
 .rej-b small.nota{margin-top:1px;font-style:italic}
 .rej-b.cancelada{background:var(--cancel-bg);border-left-color:var(--cancel);color:var(--cancel-ink)}
-.rej-b.trasladada{background:var(--mov-bg);border-left-color:var(--mov);text-decoration:line-through;opacity:.8}
+.rej-b.trasladada{background:var(--mov-bg);border-left-color:var(--mov);opacity:.8}
 .rej-b.avisada{text-decoration:none;opacity:1}
 .rej-b.movida{background:var(--mov-bg);border-left-color:var(--mov)}
 .rej-b.trasladada:not(.t-clase){background:var(--cbg);border-left-color:var(--c)}
@@ -155,9 +154,10 @@ body.ancha{max-width:1500px}
 .rej-leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:.8125rem}
 .rej-leyenda .lg::before{content:"";display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}
 .rej-leyenda .lg.tipo::before{background:var(--cbg);border-left:4px solid var(--c)}.l-roja::before{background:var(--cancel-bg);border-left:4px solid var(--cancel)!important}.l-nara::before{background:var(--mov-bg);border-left:4px solid var(--mov)!important}.l-verd::before{background:var(--ventana-bg);border:1px dashed var(--ventana)!important}.l-hueco::before{background:var(--libre-bg);border:2px solid var(--libre)!important}
-/* Cancelada: tachón irregular, como trazado a mano (una sola línea), en lugar de la línea recta. */
-.block.cancelada .n{position:relative;display:inline-block}
-.rej-b.cancelada::after,.block.cancelada .n::after{content:"";position:absolute;inset:-3px -4px;pointer-events:none;z-index:3;background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 40' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23c0392b' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath vector-effect='non-scaling-stroke' stroke-width='1.8' d='M2 23 C12 19 20 24 32 20.5 S50 18.5 62 21 S82 23.5 90 19.5 S96 18.5 98 19'/%3E%3C/g%3E%3C/svg%3E")}
+/* Cancelada o movida: las letras (hora y nombre, nunca los emojis) se tachan con un trazo irregular, como a mano. Cada línea de texto lleva su propio trazo. */
+.tach{-webkit-box-decoration-break:clone;box-decoration-break:clone;padding:0 2px;margin:0 -2px}
+.cancelada .tach{background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5.6 C8 3.4 14 7 25 5 S42 3.6 53 5.6 S72 7.2 83 4.8 S96 4 100 5' fill='none' stroke='%23c0392b' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+.trasladada .tach{background:no-repeat center/100% 100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 10' preserveAspectRatio='none'%3E%3Cpath d='M0 5.6 C8 3.4 14 7 25 5 S42 3.6 53 5.6 S72 7.2 83 4.8 S96 4 100 5' fill='none' stroke='%23d9730d' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
 /* Rejilla: el título nunca se sale del bloque. --l = líneas que caben (lo calcula el JS); bloques cortos o estrechos usan letra menor y guiones. */
 .rej-b b{flex-shrink:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--l,99);overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
 .rej-b.chico{padding:1px 3px}
@@ -435,6 +435,10 @@ function tarjetaMeta(ref){
 
 // Hueco de una hora o más: tarjeta como las demás actividades, pero sin casilla de hecho.
 // Pausa de 30 min o menos: «☕ 15 min». Hueco de menos de una hora: línea pequeña que solo indica la duración (15 min, 30 min, 45 min…).
+// Separa el emoji inicial del título («🇪🇸 Ekaterina» → ['🇪🇸','Ekaterina']). Orden de presentación en todas las vistas: emoji de movimiento (❌ ↪️), emoji de la actividad, hora y nombre.
+const RE_EMO=/^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)+/u;
+function partirTit(t){t=t||'';const m=RE_EMO.exec(t);return m?[m[0],t.slice(m[0].length).trim()]:['',t.trim()]}
+const tachar=(on,t)=>on?el('span',{class:'tach'},t):t;
 function durTxt(d){return d<60?d+' min':(d%60?Math.floor(d/60)+' h '+(d%60)+' min':(d/60)+' h')}
 function tarjetaHueco(ini,fin,enCurso,pasado,onclick,vent){
   const d=aMin(fin)-aMin(ini),alt=`${d<=30?'Pausa':'Hueco'}${vent?' para mover clases':''}, ${durTxt(d)}, ${ini} a ${fin}`;
@@ -459,14 +463,14 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   if(b.tipo==='ventana')return tarjetaHueco(b.inicio,b.fin,enCurso,pasado,()=>abrirBloque(b,i),true);
   const estadoCls=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':'';
   const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
-  const detalle=b.cancelado?'Cancelada'+(b.cancNota?` · ${b.cancNota}`:''):b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
+  const detalle=b.cancelado?(b.cancNota||''):b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
   const textoD=estadoCls?detalle:(b.nota||'');
   const exc=!estadoCls&&b.tipo==='clase'&&(b.movidoDe||b.anadido)?' movida':'';
   return el('button',{class:`block t-${b.tipo}${exc}${estadoCls}${h?' hecho':''}${enCurso&&!estadoCls?' ahora':''}${pasado?' pasado':''}`,
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${b.cancelado?', cancelada':b.trasladado?', movida':''}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
-    el('div',{class:'t'},el('b',{},b.inicio),b.fin),
+    el('div',{class:'t'},el('b',{},tachar(!!estadoCls,b.inicio)),tachar(!!estadoCls,b.fin)),
     el('div',{},
-      el('div',{class:'n'},icono+b.titulo,enCurso&&!estadoCls?el('span',{class:'tag'},'Ahora'):null,
+      el('div',{class:'n'},icono,(partirTit(b.titulo)[0]?partirTit(b.titulo)[0]+' ':''),tachar(!!estadoCls,partirTit(b.titulo)[1]),enCurso&&!estadoCls?el('span',{class:'tag'},'Ahora'):null,
         // Las etiquetas de cambio se suman a «Ahora», nunca la sustituyen, y solo salen si el cambio llegó después del acuerdo del día.
         b.movido&&!estadoCls?el('span',{class:'tag solo-letra'},'Movido'):null,
         b.movidaTag&&!estadoCls?el('span',{class:'tag solo-letra'},`↪️ Movida desde ${fechaCorta(b.movidoDe)}`):null,b.nuevo&&!estadoCls?el('span',{class:'tag solo-letra'},'Nuevo'):null),
@@ -607,11 +611,12 @@ function dibujarRejilla(main){
       if(b.tipo==='ventana'){col.append(hueco(a,z,true,pos(a,z)));continue}
       const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
       const dur=z-a,corto=dur*ESC<36||(lug.get(b)&&lug.get(b).n>1);
+      const tach=!!(b.cancelado||b.trasladado);
       const est=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':(b.tipo==='clase'&&(b.movidoDe||b.anadido))?' movida':'';
       const chico=corto||(lug.get(b)&&lug.get(b).n>1);
       col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
-        el('b',{},ic,corto?el('span',{class:'hr'},`${b.inicio} `):null,b.titulo),
-        corto?null:el('small',{},`${b.inicio}–${b.fin}`),
+        el('b',{},ic,(partirTit(b.titulo)[0]?partirTit(b.titulo)[0]+' ':''),corto?el('span',{class:'hr'},tachar(tach,b.inicio),' '):null,tachar(tach,partirTit(b.titulo)[1])),
+        corto?null:el('small',{},tachar(tach,`${b.inicio}–${b.fin}`)),
         (ancha&&dur>=75&&(b.cancNota||b.nota))?el('small',{class:'nota'},b.cancNota||b.nota):null));
     }
     if(esHoy&&ahoraMin>=480&&ahoraMin<1380)col.append(el('div',{class:'rej-ahora',style:`top:${(ahoraMin-480)*ESC}px`}));
