@@ -1,7 +1,7 @@
 // Service worker mínimo: guarda la app para abrirla sin conexión.
 // Los datos de la agenda NO pasan por aquí: la app los guarda en el dispositivo.
-const VERSION = 'agenda-v11';
-const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
+const VERSION = 'agenda-v12';
+const ARCHIVOS = ['./', 'index.html', 'manifest.webmanifest', 'icon-v2-192.png', 'icon-v2-512.png', 'icon-v2-maskable-512.png', 'apple-touch-icon-v2.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
