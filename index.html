@@ -374,7 +374,7 @@ function bloquesDe(fecha){
     if(fuente.quitar?.length)lista=lista.filter(b=>!fuente.quitar.includes(b.id));
     // «anadido»/«deApp»: de dónde viene el bloque (para poder quitarlo). «nuevo»/«movido»/«movidaTag»: solo las etiquetas, y solo si el cambio es posterior al acuerdo del día.
     if(fuente.anadir?.length)lista.push(...fuente.anadir.map(b=>{const post=trasAcuerdo(b.desde,i);return{...b,anadido:true,deApp,nuevo:!b.movidoDe&&post,movidaTag:!!b.movidoDe&&post}}));
-    if(fuente.mover)lista=lista.map(b=>{const m=fuente.mover[b.id];if(!m)return b;const{desde,...hora}=m;return{...b,...hora,movido:trasAcuerdo(desde,i)}});
+    if(fuente.mover)lista=lista.map(b=>{const m=fuente.mover[b.id];if(!m)return b;const{desde,...hora}=m;return{...b,...hora,movido:trasAcuerdo(desde,i),excMov:true}});
     if(fuente.cancelar?.length)lista=lista.map(b=>fuente.cancelar.includes(b.id)?{...b,cancelado:true,cancDesde:fuente.cancelar_desde?.[b.id],cancNota:fuente.cancelar_nota?.[b.id]}:b);
     if(fuente.trasladar)lista=lista.map(b=>fuente.trasladar[b.id]?{...b,trasladado:fuente.trasladar[b.id]}:b);
   }
@@ -473,7 +473,7 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
   const detalle=b.cancelado?(b.cancNota||''):b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
   const textoD=estadoCls?detalle:(b.nota||'');
-  const exc=!estadoCls&&b.tipo==='clase'&&(b.movidoDe||b.anadido)?' movida':'';
+  const exc=!estadoCls&&b.tipo==='clase'&&(b.movidoDe||b.anadido||b.excMov)?' movida':'';
   return el('button',{class:`block t-${b.tipo}${exc}${estadoCls}${h?' hecho':''}${enCurso&&!estadoCls?' ahora':''}${pasado?' pasado':''}`,
       'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}${b.cancelado?', cancelada':b.trasladado?', movida':''}${h?', hecho':''}`,onclick:()=>abrirBloque(b,i)},
     el('div',{class:'t'},el('b',{},tachar(!!estadoCls,b.inicio)),tachar(!!estadoCls,b.fin)),
@@ -624,7 +624,7 @@ function dibujarRejilla(main){
       const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
       const dur=z-a,corto=dur*ESC<36||(lug.get(b)&&lug.get(b).n>1);
       const tach=!!(b.cancelado||b.trasladado);
-      const est=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':(b.tipo==='clase'&&(b.movidoDe||b.anadido))?' movida':'';
+      const est=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':(b.tipo==='clase'&&(b.movidoDe||b.anadido||b.excMov))?' movida':'';
       const chico=corto||(lug.get(b)&&lug.get(b).n>1);
       col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
         el('b',{},ic,(partirTit(b.titulo)[0]?partirTit(b.titulo)[0]+' ':''),corto?el('span',{class:'hr'},tachar(tach,b.inicio),' '):null,tachar(tach,partirTit(b.titulo)[1])),
