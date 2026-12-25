@@ -368,7 +368,8 @@ function bloquesDe(fecha){
   const key=DIAS_K[fecha.getDay()];
   let lista=(agenda.plantilla[key]||[]).map(b=>({...b}));
   const i=iso(fecha);
-  for(const fuente of[agenda.excepciones?.[i],cambios[i]]){
+  // Historial: la app poda sus cambios a los 14 días; para días pasados, si ya no están, se usa la copia permanente de agenda.json (excepciones_app).
+  for(const fuente of[agenda.excepciones?.[i],cambios[i]??(i<iso(new Date())?agenda.excepciones_app?.[i]:undefined)]){
     if(!fuente)continue;
     const deApp=fuente===cambios[i];
     if(fuente.quitar?.length)lista=lista.filter(b=>!fuente.quitar.includes(b.id));
@@ -387,7 +388,8 @@ function acordadoDe(i){const t=Date.parse(agenda?.acordado?.[i]||'');return Numb
 function trasAcuerdo(desde,i){const t=Date.parse(desde||'');return !Number.isNaN(t)&&t>acordadoDe(i)}
 // Tachados (regla de Sergio, 2026-12-21): lo cancelado o movido no se dibuja, salvo HOY y si el cambio llegó después de acordar la agenda de hoy.
 // Excepción (2026-12-21): una cancelación que el asistente marca con `cancelar_nota` se ve cualquier día, en rojo, sin tachar y con su nota.
-function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;if(b.cancelado&&b.cancNota)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
+// Historial (regla de Sergio, 2026-12-25): en un día PASADO lo cancelado o movido se ve siempre, tachado; nunca se borra del calendario.
+function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;if(i<iso(new Date()))return true;if(b.cancelado&&b.cancNota)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
 // Hueco para mover clases usado (regla del 2026-12-21): si esa semana algo ocupa parte de un «Hueco para mover clases»,
 // el hueco deja de dibujarse en verde y lo que queda libre sale como hueco normal (gris). La plantilla no cambia: la semana
 // siguiente vuelve a verse verde. Las sugerencias para mover clases (horasLibres, sugerencia) siguen dándole prioridad.
