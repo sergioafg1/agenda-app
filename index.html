@@ -643,13 +643,13 @@ function dibujarRejilla(main){
   main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
     const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),kids=[...e.children].filter(c=>!c.classList.contains('pdot'));
     const uso=()=>kids.reduce((t,c)=>t+c.getBoundingClientRect().height,0);
-    const ancho=()=>kids.every(c=>c.scrollWidth<=c.clientWidth+1);
+    const ancho=()=>kids.every(c=>c.scrollWidth<=c.clientWidth+4);
     const zoom=f=>kids.forEach(c=>{c.style.zoom=f});
     let f=1;e.style.setProperty('--l',99);zoom(f);
     while(f>0.6&&(uso()>libre+0.5||!ancho())){f=Math.round((f-0.05)*100)/100;zoom(f)}
     // Último recurso (bloque diminuto): solo el icono del título; el nombre completo queda en el tooltip y al tocar.
     if(uso()>libre+0.5||!ancho()){const ic0=[...new Intl.Segmenter().segment(e.title||'')][0];
-      if(ic0&&!/^[\w¿¡]/.test(ic0.segment)){const b0=e.querySelector('b');b0.textContent=ic0.segment;zoom(1);e.classList.add('solo-icono')}}
+      if(ic0&&!/^[\w¿¡]/.test(ic0.segment)){const b0=e.querySelector('b'),pre=e.classList.contains('cancelada')?'❌ ':e.classList.contains('trasladada')?'↪️ ':'';b0.replaceChildren(...conBanderas(pre+ic0.segment));zoom(1);e.classList.add('solo-icono')}}
     let l=12;e.style.setProperty('--l',99);
     if(uso()>libre+0.5){l=12;e.style.setProperty('--l',l);while(l>1&&uso()>libre+0.5){l--;e.style.setProperty('--l',l)}}
   });
