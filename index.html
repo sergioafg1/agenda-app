@@ -647,7 +647,7 @@ function dibujarRejilla(main){
         el('b',{},ic,(partirTit(b.titulo)[0]?partirTit(b.titulo)[0]+' ':''),corto?el('span',{class:'hr'},tachar(tach,b.inicio),' '):null,tachar(tach,partirTit(b.titulo)[1]),!mkEsq&&mk?mk:null),
         corto?null:el('small',{},tachar(tach,`${b.inicio}–${b.fin}`)),
         (ancha&&dur>=75&&(b.cancNota||b.nota))?el('small',{class:'nota'},b.cancNota||b.nota):null,
-        (b.tipo==='clase'&&!tach)?el('span',{class:'pdot'+(esHecho(fi,'prep:'+b.id)?' on':'')}):null,
+        (b.tipo==='clase'&&(!tach||b.cancelado))?el('span',{class:'pdot'+(esHecho(fi,'prep:'+b.id)?' on':'')}):null,
         (mkEsq&&mk)?mk:null));
     }
     if(esHoy&&ahoraMin>=480&&ahoraMin<1380)col.append(el('div',{class:'rej-ahora',style:`top:${(ahoraMin-480)*ESC}px`}));
@@ -725,6 +725,8 @@ function abrirBloque(b,i){
       el('div',{class:'small'},b.cancelado?'Cancelada'+(b.cancNota?` · ${b.cancNota}`:''):`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`),
       el('div',{class:'actions'},
         el('button',{class:'btn main',onclick:()=>{registrar({t:'restaurar',i,id:b.id});dlg.close()}},b.cancelado?'Quitar la cancelación':'Deshacer el movimiento'),
+        // En una clase cancelada se puede seguir marcando si ya estaba preparada (sirve para reutilizar la preparación con el mismo alumno).
+        (b.cancelado&&b.tipo==='clase')?el('button',{class:'btn',onclick:()=>{alternarHecho(i,'prep:'+b.id);dlg.close()}},esHecho(i,'prep:'+b.id)?'Quitar preparada':'📑 Marcar preparada'):null,
         cerrar));
     dlg.showModal();return;
   }
