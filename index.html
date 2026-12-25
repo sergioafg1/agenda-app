@@ -399,7 +399,8 @@ function trasAcuerdo(desde,i){const t=Date.parse(desde||'');return !Number.isNaN
 // Tachados (regla de Sergio, 2026-12-21): lo cancelado o movido no se dibuja, salvo HOY y si el cambio llegó después de acordar la agenda de hoy.
 // Excepción (2026-12-21): una cancelación que el asistente marca con `cancelar_nota` se ve cualquier día, en rojo, sin tachar y con su nota.
 // Historial (regla de Sergio, 2026-12-25): en un día PASADO lo cancelado o movido se ve siempre, tachado; nunca se borra del calendario.
-function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;if(i<iso(new Date()))return true;if(b.cancelado&&b.cancNota)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
+// Solo las CLASES conservan el tachado y el rojo (regla de Sergio, 2026-12-25): lo que no es clase y se cancela o se mueve no se dibuja en su sitio; su seguimiento es únicamente el ✓/✕.
+function seVe(b,i){if(!b.cancelado&&!b.trasladado)return true;if(b.tipo!=='clase')return false;if(i<iso(new Date()))return true;if(b.cancelado&&b.cancNota)return true;return i===iso(new Date())&&trasAcuerdo(b.cancelado?b.cancDesde:b.trasladado.desde,i)}
 // Hueco para mover clases usado (regla del 2026-12-21): si esa semana algo ocupa parte de un «Hueco para mover clases»,
 // el hueco deja de dibujarse en verde y lo que queda libre sale como hueco normal (gris). La plantilla no cambia: la semana
 // siguiente vuelve a verse verde. Las sugerencias para mover clases (horasLibres, sugerencia) siguen dándole prioridad.
