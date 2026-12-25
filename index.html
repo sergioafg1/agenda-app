@@ -445,7 +445,7 @@ function tarjetaMeta(ref){
 
 // Hueco de una hora o más: tarjeta como las demás actividades, pero sin casilla de hecho.
 // Pausa de 30 min o menos: «☕ 15 min». Hueco de menos de una hora: línea pequeña que solo indica la duración (15 min, 30 min, 45 min…).
-// Separa el emoji inicial del título («🇪🇸 Ekaterina» → ['🇪🇸','Ekaterina']). Orden de presentación en todas las vistas: emoji de movimiento (❌ ↪️), emoji de la actividad, hora y nombre.
+// Separa el emoji inicial del título («🇪🇸 Ekaterina» → ['🇪🇸','Ekaterina']). Orden de presentación en todas las vistas: emoji de movimiento (↪️; las canceladas ya no llevan ❌, solo el tachado y el rojo), emoji de la actividad, hora y nombre.
 const RE_EMO=/^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}\uFE0F?)*)+/u;
 function partirTit(t){t=t||'';const m=RE_EMO.exec(t);return m?[m[0],t.slice(m[0].length).trim()]:['',t.trim()]}
 const tachar=(on,t)=>on?el('span',{class:'tach'},t):t;
@@ -472,7 +472,7 @@ function tarjetaBloque(b,i,esHoy,ahoraMin){
   const h=esHecho(i,b.id)&&!b.cancelado&&!b.trasladado;
   if(b.tipo==='ventana')return tarjetaHueco(b.inicio,b.fin,enCurso,pasado,()=>abrirBloque(b,i),true);
   const estadoCls=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':'';
-  const icono=b.cancelado?'❌ ':b.trasladado?'↪️ ':'';
+  const icono=b.trasladado?'↪️ ':'';
   const detalle=b.cancelado?(b.cancNota||''):b.trasladado?`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`:'';
   const textoD=estadoCls?detalle:(b.nota||'');
   const exc=!estadoCls&&b.tipo==='clase'&&(b.movidoDe||b.anadido||b.excMov)?' movida':'';
@@ -623,7 +623,7 @@ function dibujarRejilla(main){
     for(const b of lista){
       const a=Math.max(aMin(b.inicio),480),z=Math.min(aMin(b.fin),1380);if(z<=a)continue;
       if(b.tipo==='ventana'){col.append(hueco(a,z,true,pos(a,z)));continue}
-      const ic=b.cancelado?'❌ ':(b.trasladado||b.movidoDe)?'↪️ ':'';
+      const ic=b.cancelado?'':(b.trasladado||b.movidoDe)?'↪️ ':'';
       const dur=z-a,corto=dur*ESC<36||(lug.get(b)&&lug.get(b).n>1);
       const tach=!!(b.cancelado||b.trasladado);
       const est=b.cancelado?' cancelada'+(b.cancNota?' avisada':''):b.trasladado?' trasladada':(b.tipo==='clase'&&(b.movidoDe||b.anadido||b.excMov))?' movida':'';
@@ -651,7 +651,7 @@ function dibujarRejilla(main){
     while(f>0.6&&(uso()>libre+0.5||!ancho())){f=Math.round((f-0.05)*100)/100;zoom(f)}
     // Último recurso (bloque diminuto): solo el icono del título; el nombre completo queda en el tooltip y al tocar.
     if(uso()>libre+0.5||!ancho()){const ic0=[...new Intl.Segmenter().segment(e.title||'')][0];
-      if(ic0&&!/^[\w¿¡]/.test(ic0.segment)){const b0=e.querySelector('b'),pre=e.classList.contains('cancelada')?'❌ ':e.classList.contains('trasladada')?'↪️ ':'';b0.replaceChildren(...conBanderas(pre+ic0.segment));zoom(1);e.classList.add('solo-icono')}}
+      if(ic0&&!/^[\w¿¡]/.test(ic0.segment)){const b0=e.querySelector('b'),pre=e.classList.contains('trasladada')?'↪️ ':'';b0.replaceChildren(...conBanderas(pre+ic0.segment));zoom(1);e.classList.add('solo-icono')}}
     let l=12;e.style.setProperty('--l',99);
     if(uso()>libre+0.5){l=12;e.style.setProperty('--l',l);while(l>1&&uso()>libre+0.5){l--;e.style.setProperty('--l',l)}}
   });
@@ -697,7 +697,7 @@ function abrirBloque(b,i){
     dlg.showModal();return;
   }
   if(b.cancelado||b.trasladado){
-    box.append(el('h2',{},(b.cancelado?'❌ ':'↪️ ')+b.titulo),
+    box.append(el('h2',{},(b.cancelado?'':'↪️ ')+b.titulo),
       el('div',{class:'small'},b.cancelado?'Cancelada'+(b.cancNota?` · ${b.cancNota}`:''):`Movida a ${fechaCorta(b.trasladado.a)}, ${b.trasladado.inicio}–${b.trasladado.fin}`),
       el('div',{class:'actions'},
         el('button',{class:'btn main',onclick:()=>{registrar({t:'restaurar',i,id:b.id});dlg.close()}},b.cancelado?'Quitar la cancelación':'Deshacer el movimiento'),
