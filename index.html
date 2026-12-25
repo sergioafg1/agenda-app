@@ -165,7 +165,10 @@ body.ancha{max-width:1500px}
 .rej-leyenda .lg.l-ok::before,.rej-leyenda .lg.l-no::before{display:none}
 .rej-leyenda .lg.l-ok{color:#1f9d55;font-weight:700}
 .rej-leyenda .lg.l-no{color:#d12f2f;font-weight:700}
-.rej-b .mk{font-weight:800;margin-left:.3em;white-space:nowrap}
+.rej-b .mk{font-weight:800;white-space:nowrap;cursor:pointer}
+.rej-b b .mk{margin-left:.3em;padding:0 3px}
+/* La marca ✓/✕ va en la esquina de arriba a la derecha, justo debajo del marcapáginas (en bloques diminutos va al final del título). */
+.rej-b>.mk{position:absolute;top:15px;right:2px;margin:-3px -2px;padding:3px 4px;font-size:.8125rem;line-height:1}
 .rej-b .mk.ok{color:#1f9d55}
 .rej-b .mk.no{color:#d12f2f}
 .rej-b .pdot.on{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 14'%3E%3Cpath d='M1.3 1H8.7V12.7L5 9.6 1.3 12.7Z' fill='%237fd1a1' stroke='%2345a873' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E")}
@@ -637,12 +640,14 @@ function dibujarRejilla(main){
       const chico=corto||(lug.get(b)&&lug.get(b).n>1);
       // Marca de balance (rejilla): ✓ verde si la marcaste como hecha, ✕ roja si ya terminó y no la marcaste. No se marca lo cancelado ni lo movido, ni lo que aún no termina.
       const terminada=fi<hoyI||(fi===hoyI&&z<=ahoraMin);
-      const mk=(!tach&&terminada)?(esHecho(fi,b.id)?el('span',{class:'mk ok',title:'Hecha'},'✓'):el('span',{class:'mk no',title:'No realizada'},'✕')):null;
-      col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:()=>abrirBloque(b,fi)},
-        el('b',{},ic,(partirTit(b.titulo)[0]?partirTit(b.titulo)[0]+' ':''),corto?el('span',{class:'hr'},tachar(tach,b.inicio),' '):null,tachar(tach,partirTit(b.titulo)[1]),corto&&mk?mk.cloneNode(true):null),
-        corto?null:el('small',{},tachar(tach,`${b.inicio}–${b.fin}`),mk),
+      const mkEsq=dur*ESC>=34;
+      const mk=(!tach&&terminada)?(esHecho(fi,b.id)?el('span',{class:'mk ok',title:'Hecha: toca para desmarcar'},'✓'):el('span',{class:'mk no',title:'No realizada: toca para marcarla como hecha'},'✕')):null;
+      col.append(el('button',{class:`rej-b t-${b.tipo}${est}${chico?' chico':''}`,title:`${b.titulo}, ${b.inicio}–${b.fin}`,style:pos(a,z)+(lug.get(b)&&lug.get(b).n>1?`;left:calc(${lug.get(b).c*100/lug.get(b).n}% + 2px);right:auto;width:calc(${100/lug.get(b).n}% - 4px)`:''),'aria-label':`${b.titulo}, ${b.inicio} a ${b.fin}`,onclick:ev=>{if(ev.target.closest('.mk')){ev.stopPropagation();alternarHecho(fi,b.id);return}abrirBloque(b,fi)}},
+        el('b',{},ic,(partirTit(b.titulo)[0]?partirTit(b.titulo)[0]+' ':''),corto?el('span',{class:'hr'},tachar(tach,b.inicio),' '):null,tachar(tach,partirTit(b.titulo)[1]),!mkEsq&&mk?mk:null),
+        corto?null:el('small',{},tachar(tach,`${b.inicio}–${b.fin}`)),
         (ancha&&dur>=75&&(b.cancNota||b.nota))?el('small',{class:'nota'},b.cancNota||b.nota):null,
-        (b.tipo==='clase'&&!tach)?el('span',{class:'pdot'+(esHecho(fi,'prep:'+b.id)?' on':'')}):null));
+        (b.tipo==='clase'&&!tach)?el('span',{class:'pdot'+(esHecho(fi,'prep:'+b.id)?' on':'')}):null,
+        (mkEsq&&mk)?mk:null));
     }
     if(esHoy&&ahoraMin>=480&&ahoraMin<1380)col.append(el('div',{class:'rej-ahora',style:`top:${(ahoraMin-480)*ESC}px`}));
     cols.append(col);
@@ -653,10 +658,11 @@ function dibujarRejilla(main){
     el('div',{class:'small',style:'margin-top:6px'},'Toca una actividad para marcarla, cancelarla o moverla; toca un día para abrirlo.'));
   // Ajuste real: se mide el bloque ya dibujado (emojis y fuentes incluidos). Primero se achica la letra (hasta 60 %) hasta que todo el texto cabe; solo si ni así cabe, se recorta con «…».
   main.querySelectorAll('.rej-b').forEach(e=>{if(e.offsetWidth<64)e.classList.add('angosto');
-    const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),kids=[...e.children].filter(c=>!c.classList.contains('pdot'));
+    const cs=getComputedStyle(e),libre=e.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom),kids=[...e.children].filter(c=>!c.classList.contains('pdot')&&!c.classList.contains('mk'));
     const uso=()=>kids.reduce((t,c)=>t+c.getBoundingClientRect().height,0);
     const ancho=()=>kids.every(c=>c.scrollWidth<=c.clientWidth+4);
     const zoom=f=>kids.forEach(c=>{c.style.zoom=f});
+    const ajustar=()=>{
     let f=1;e.style.setProperty('--l',99);zoom(f);
     while(f>0.6&&(uso()>libre+0.5||!ancho())){f=Math.round((f-0.05)*100)/100;zoom(f)}
     // Último recurso (bloque diminuto): solo el icono del título; el nombre completo queda en el tooltip y al tocar.
@@ -664,6 +670,13 @@ function dibujarRejilla(main){
       if(ic0&&!/^[\w¿¡]/.test(ic0.segment)){const b0=e.querySelector('b'),pre=e.classList.contains('trasladada')?'↪️ ':'';b0.replaceChildren(...conBanderas(pre+ic0.segment));zoom(1);e.classList.add('solo-icono')}}
     let l=12;e.style.setProperty('--l',99);
     if(uso()>libre+0.5){l=12;e.style.setProperty('--l',l);while(l>1&&uso()>libre+0.5){l--;e.style.setProperty('--l',l)}}
+    };
+    ajustar();
+    // Si la marca ✓/✕ de la esquina toca el texto, pasa al final del título (nunca se solapan) y se vuelve a ajustar.
+    const mkA=e.querySelector(':scope>.mk');
+    if(mkA){const r=mkA.getBoundingClientRect();
+      const choca=kids.some(c=>{const rg=document.createRange();rg.selectNodeContents(c);return [...rg.getClientRects()].some(q=>q.width>0&&q.right>r.left-1&&q.left<r.right+1&&q.bottom>r.top&&q.top<r.bottom)});
+      if(choca){e.querySelector('b').append(mkA);ajustar()}}
   });
 }
 
